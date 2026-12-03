@@ -334,12 +334,6 @@ const routes: RouteRecordRaw[] = [
         meta: { title: "Add TK" },
       },
       {
-        path: "knowledge-items/legacy/new",
-        name: "knowledge-items/KnowledgeItemLegacyNewPage",
-        component: () => import("@/pages/knowledge-items/KnowledgeItemLegacyNewPage.vue"),
-        props: true,
-      },
-      {
         path: "knowledge-items/:knowledgeItemId",
         component: () => import("@/pages/knowledge-items/KnowledgeItemPage.vue"),
         props: true,

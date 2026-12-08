@@ -2,9 +2,15 @@
   <BaseActionsMenuBtnGroup
     v-bind="primaryButtonAttributes"
     :loading="isLoading"
+    :open-menu-button-props="{ disabled: !hasMenuItems }"
   >
     <template
-      v-if="!isLoading && !isNil(informationSharingAgreement) && !hasKnowledgeItems"
+      v-if="
+        !isLoading &&
+        !isNil(informationSharingAgreement) &&
+        !hasKnowledgeItems &&
+        canCreateKnowledgeItem
+      "
       #dialogs
     >
       <InformationSharingAgreementKnowledgeItemCreateDialog
@@ -14,6 +20,7 @@
       />
     </template>
     <v-list-item
+      v-if="!isDownloadPrimaryAction"
       :loading="isDownloadingSignedConfidentialityAcknowledgement"
       @click="downloadSignedConfidentialityAcknowledgement"
     >
@@ -147,6 +154,18 @@ function openCreateKnowledgeItemDialog() {
   informationSharingAgreementKnowledgeItemCreateDialogRef.value?.open()
 }
 
+// Someone who can neither view nor create a Knowledge Item gets the signed agreement as
+// the main action instead of a disabled button.
+const isDownloadPrimaryAction = computed(
+  () => !hasKnowledgeItems.value && !canCreateKnowledgeItem.value
+)
+const hasMenuItems = computed(
+  () =>
+    !isDownloadPrimaryAction.value ||
+    hasSignedConfidentialityReceipt.value ||
+    canRevertToDraft.value
+)
+
 const primaryButtonAttributes = computed(() => {
   if (!isNil(knowledgeItem.value)) {
     return {
@@ -159,14 +178,23 @@ const primaryButtonAttributes = computed(() => {
         },
       },
     }
-  } else {
+  }
+
+  if (isDownloadPrimaryAction.value) {
     return {
-      primaryButtonText: "Create Knowledge Item",
+      primaryButtonText: "Download Signed Agreement",
       primaryButtonProps: {
-        disabled: !canCreateKnowledgeItem.value,
-        onClick: () => openCreateKnowledgeItemDialog(),
+        loading: isDownloadingSignedConfidentialityAcknowledgement.value,
+        onClick: () => downloadSignedConfidentialityAcknowledgement(),
       },
     }
+  }
+
+  return {
+    primaryButtonText: "Create Knowledge Item",
+    primaryButtonProps: {
+      onClick: () => openCreateKnowledgeItemDialog(),
+    },
   }
 })
 

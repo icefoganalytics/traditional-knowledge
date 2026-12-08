@@ -6,7 +6,6 @@ import {
   informationSharingAgreementFactory,
   userFactory,
   groupFactory,
-  userGroupFactory,
 } from "@/tests/factories"
 
 import InformationSharingAgreementPolicy from "@/policies/information-sharing-agreement-policy"
@@ -44,24 +43,19 @@ describe("api/src/policies/information-sharing-agreement-policy.ts", () => {
     })
 
     describe(".applyScope", () => {
-      test("when user is system admin, returns all non-draft information sharing agreements, unless the user also created the draft", async () => {
+      test("when user is system admin, returns every information sharing agreement, including other users' drafts", async () => {
         // Arrange
         const systemAdmin = await userFactory.create({
           roles: [User.Roles.SYSTEM_ADMIN],
         })
         const otherUser = await userFactory.create()
 
-        const personalDraftInformationSharingAgreement =
-          await informationSharingAgreementFactory.create({
-            creatorId: systemAdmin.id,
-            status: InformationSharingAgreement.Status.DRAFT,
-          })
         const otherUserSignedInformationSharingAgreement =
           await informationSharingAgreementFactory.create({
             creatorId: otherUser.id,
             status: InformationSharingAgreement.Status.SIGNED,
           })
-        const _otherUserDraftInformationSharingAgreement =
+        const otherUserDraftInformationSharingAgreement =
           await informationSharingAgreementFactory.create({
             creatorId: otherUser.id,
             status: InformationSharingAgreement.Status.DRAFT,
@@ -77,59 +71,46 @@ describe("api/src/policies/information-sharing-agreement-policy.ts", () => {
         const informationSharingAgreements = await scopedInformationSharingAgreements.findAll()
         expect(informationSharingAgreements).toEqual([
           expect.objectContaining({
-            id: personalDraftInformationSharingAgreement.id,
+            id: otherUserSignedInformationSharingAgreement.id,
           }),
           expect.objectContaining({
-            id: otherUserSignedInformationSharingAgreement.id,
+            id: otherUserDraftInformationSharingAgreement.id,
           }),
         ])
       })
 
-      test("given user is external, returns own drafts and non-draft information sharing agreements where user is group member", async () => {
+      // External users see all of their own First Nation's agreements, whether or not they
+      // are in the ISA Group, and never another First Nation's. See TK-24.
+      test("given user is external, returns non-draft information sharing agreements whose external contact is from their First Nation", async () => {
         // Arrange
         const externalOrganization = await externalOrganizationFactory.create()
         const externalUser = await userFactory.create({
           isExternal: true,
           externalOrganizationId: externalOrganization.id,
         })
-        const otherExternalUser = await userFactory.create({
+        const firstNationContact = await userFactory.create({
+          isExternal: true,
+          externalOrganizationId: externalOrganization.id,
+        })
+        const otherFirstNationContact = await userFactory.create({
           isExternal: true,
           externalOrganizationId: (await externalOrganizationFactory.create()).id,
         })
-        const externalGroup = await groupFactory.create({
-          isExternal: true,
-        })
-        const otherExternalGroup = await groupFactory.create({
-          isExternal: true,
-        })
+        const externalGroup = await groupFactory.create({ isExternal: true })
 
-        await userGroupFactory.create({
-          userId: externalUser.id,
-          groupId: externalGroup.id,
-        })
-
-        const ownDraft = await informationSharingAgreementFactory.create({
-          creatorId: externalUser.id,
-          status: InformationSharingAgreement.Status.DRAFT,
+        const signedWithFirstNationContact = await informationSharingAgreementFactory.create({
+          status: InformationSharingAgreement.Status.SIGNED,
           externalGroupId: externalGroup.id,
-          internalGroupId: externalGroup.id,
+          externalGroupContactId: firstNationContact.id,
         })
-
-        const signedInformationSharingAgreementWithMyGroup =
-          await informationSharingAgreementFactory.create({
-            creatorId: otherExternalUser.id,
-            status: InformationSharingAgreement.Status.SIGNED,
-            externalGroupId: externalGroup.id,
-            internalGroupId: externalGroup.id,
-          })
-
-        const _signedInformationSharingAgreementWithOtherGroup =
-          await informationSharingAgreementFactory.create({
-            creatorId: otherExternalUser.id,
-            status: InformationSharingAgreement.Status.SIGNED,
-            externalGroupId: otherExternalGroup.id,
-            internalGroupId: otherExternalGroup.id,
-          })
+        const _draftWithFirstNationContact = await informationSharingAgreementFactory.create({
+          status: InformationSharingAgreement.Status.DRAFT,
+          externalGroupContactId: firstNationContact.id,
+        })
+        const _signedWithOtherFirstNationContact = await informationSharingAgreementFactory.create({
+          status: InformationSharingAgreement.Status.SIGNED,
+          externalGroupContactId: otherFirstNationContact.id,
+        })
 
         // Act
         const scopedInformationSharingAgreements = InformationSharingAgreementPolicy.applyScope(
@@ -141,10 +122,7 @@ describe("api/src/policies/information-sharing-agreement-policy.ts", () => {
         const informationSharingAgreements = await scopedInformationSharingAgreements.findAll()
         expect(informationSharingAgreements).toEqual([
           expect.objectContaining({
-            id: ownDraft.id,
-          }),
-          expect.objectContaining({
-            id: signedInformationSharingAgreementWithMyGroup.id,
+            id: signedWithFirstNationContact.id,
           }),
         ])
       })

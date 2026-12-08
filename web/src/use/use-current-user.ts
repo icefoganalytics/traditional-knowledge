@@ -35,7 +35,10 @@ export function useCurrentUser<IsLoaded extends boolean = false>() {
   const isSystemAdmin = computed(() => {
     return state.currentUser?.roles.includes(UserRoles.SYSTEM_ADMIN)
   })
+  const isExternal = computed(() => state.currentUser?.isExternal ?? false)
+  // Group-level admins, mirroring api/src/models/user.ts. See TK-24.
   const isGroupAdmin = computed(() => !isEmpty(state.currentUser?.adminGroups))
+  const isInternalGroupAdmin = computed(() => !isExternal.value && isGroupAdmin.value)
   const isExternalGroupAdmin = computed(() => {
     return state.currentUser?.adminGroups.some((group) => group.isExternal)
   })
@@ -47,10 +50,25 @@ export function useCurrentUser<IsLoaded extends boolean = false>() {
   const canManageInternalUsers = computed(() => isSystemAdmin.value || isAdmin.value)
   const canManageExternalUsers = computed(() => isSystemAdmin.value || isExternalAdmin.value)
 
-  /** Whether the Administration area should be reachable at all. */
+  // Mirrors InformationSharingAgreementPolicy#create and KnowledgeItemsPolicy#create.
+  const canCreateInformationSharingAgreements = computed(
+    () => !isNil(state.currentUser) && !isExternal.value
+  )
+  const canCreateKnowledgeItems = computed(
+    () => isSystemAdmin.value === true || isInternalGroupAdmin.value
+  )
+
+  /**
+   * Whether the Administration area should be reachable at all. External users keep
+   * Users and Groups; plain internal users have no Administration access. See TK-24.
+   */
   const hasAdminAreaAccess = computed(
     () =>
-      isSystemAdmin.value || isGroupAdmin.value || isAdmin.value || isExternalAdmin.value
+      isSystemAdmin.value ||
+      isGroupAdmin.value ||
+      isAdmin.value ||
+      isExternalAdmin.value ||
+      isExternal.value
   )
 
   async function fetch(): Promise<UserAsShow> {
@@ -146,9 +164,13 @@ export function useCurrentUser<IsLoaded extends boolean = false>() {
     isExternalAdmin,
     canManageInternalUsers,
     canManageExternalUsers,
+    canCreateInformationSharingAgreements,
+    canCreateKnowledgeItems,
     hasAdminAreaAccess,
+    isExternal,
     isExternalGroupAdmin,
     isGroupAdmin,
+    isInternalGroupAdmin,
     isSystemAdmin,
     // Helper functions
     isGroupAdminFor,

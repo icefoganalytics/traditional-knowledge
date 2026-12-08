@@ -71,28 +71,28 @@ describe("api/src/policies/information-sharing-agreements/signed-state-policy.ts
         expect(policy.show()).toBe(true)
       })
 
-      test("when user is member of external group, returns true", async () => {
+      // External users see their own First Nation's agreements even outside the ISA Group.
+      test("when user is external and the external contact is from their First Nation, returns true", async () => {
         // Arrange
         const externalOrganization = await externalOrganizationFactory.create()
-        const user1 = await userFactory.create({
+        const externalUser = await userFactory.create({
           isExternal: true,
           externalOrganizationId: externalOrganization.id,
         })
-        const user2 = await userFactory.create()
-        const externalGroup = await groupFactory.create({ isExternal: true })
-        await userGroupFactory.create({
-          userId: user1.id,
-          groupId: externalGroup.id,
+        const firstNationContact = await userFactory.create({
+          isExternal: true,
+          externalOrganizationId: externalOrganization.id,
         })
         const informationSharingAgreement = await informationSharingAgreementFactory.create({
-          creatorId: user2.id,
-          externalGroupId: externalGroup.id,
+          externalGroupContactId: firstNationContact.id,
         })
 
-        await user1.reload({ include: ["groups", "adminGroups"] })
+        const currentUser = await User.withScope(["asCurrentUser"]).findByPk(externalUser.id, {
+          rejectOnEmpty: true,
+        })
 
         // Act
-        const policy = new SignedStatePolicy(user1, informationSharingAgreement)
+        const policy = new SignedStatePolicy(currentUser, informationSharingAgreement)
 
         // Assert
         expect(policy.show()).toBe(true)
@@ -119,24 +119,33 @@ describe("api/src/policies/information-sharing-agreements/signed-state-policy.ts
         expect(policy.show()).toBe(true)
       })
 
-      test("when user is external and not a member of the external group, returns false", async () => {
+      test("when user is external and the external contact is from another First Nation, returns false", async () => {
         // Arrange
         const externalOrganization = await externalOrganizationFactory.create()
         const externalUser = await userFactory.create({
           isExternal: true,
           externalOrganizationId: externalOrganization.id,
         })
-        const creator = await userFactory.create()
+        const otherFirstNationContact = await userFactory.create({
+          isExternal: true,
+          externalOrganizationId: (await externalOrganizationFactory.create()).id,
+        })
         const externalGroup = await groupFactory.create({ isExternal: true })
+        await userGroupFactory.create({
+          userId: otherFirstNationContact.id,
+          groupId: externalGroup.id,
+        })
         const informationSharingAgreement = await informationSharingAgreementFactory.create({
-          creatorId: creator.id,
           externalGroupId: externalGroup.id,
+          externalGroupContactId: otherFirstNationContact.id,
         })
 
-        await externalUser.reload({ include: ["groups", "adminGroups"] })
+        const currentUser = await User.withScope(["asCurrentUser"]).findByPk(externalUser.id, {
+          rejectOnEmpty: true,
+        })
 
         // Act
-        const policy = new SignedStatePolicy(externalUser, informationSharingAgreement)
+        const policy = new SignedStatePolicy(currentUser, informationSharingAgreement)
 
         // Assert
         expect(policy.show()).toBe(false)

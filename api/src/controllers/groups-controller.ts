@@ -70,7 +70,9 @@ export class GroupsController extends BaseController<Group> {
       }
 
       const permittedAttributes = policy.permitAttributesForCreate(this.request.body)
-      const group = await CreateService.perform(permittedAttributes, this.currentUser)
+      const group = await CreateService.perform(permittedAttributes, this.currentUser, {
+        addCreatorAsAdmin: !this.currentUser.isSystemAdmin,
+      })
       return this.response.status(201).json({
         group,
       })

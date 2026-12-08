@@ -21,11 +21,10 @@ export async function ensureAndAuthorizeCurrentUser(
   next: NextFunction
 ) {
   const auth0Subject = req.auth?.sub || "BLANK_SUBJECT_NOT_VALID"
-  const user = await User.findOne({
+  const user = await User.withScope(["asCurrentUser"]).findOne({
     where: {
       auth0Subject,
     },
-    include: ["adminGroups", "adminInformationSharingAgreementAccessGrants"],
   })
 
   if (!isNil(user) && !isNil(user.deactivatedAt)) {
@@ -39,10 +38,7 @@ export async function ensureAndAuthorizeCurrentUser(
 
   try {
     const token = req.headers.authorization || ""
-    const user = await Users.EnsureFromAuth0TokenService.perform(token, [
-      "adminGroups",
-      "adminInformationSharingAgreementAccessGrants",
-    ])
+    const user = await Users.EnsureFromAuth0TokenService.perform(token)
     req.currentUser = user
     return next()
   } catch (error) {

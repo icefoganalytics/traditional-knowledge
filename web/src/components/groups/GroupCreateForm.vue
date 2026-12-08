@@ -40,7 +40,10 @@
               variant="outlined"
             />
           </v-col>
-          <v-col cols="12">
+          <v-col
+            v-if="isSystemAdmin"
+            cols="12"
+          >
             <v-switch
               v-model="groupAttributes.isExternal"
               label="Is External"
@@ -85,6 +88,7 @@ import { VForm } from "vuetify/components"
 
 import { required } from "@/utils/validators"
 import groupsApi, { type Group } from "@/api/groups-api"
+import useCurrentUser from "@/use/use-current-user"
 import useSnack from "@/use/use-snack"
 
 import GroupNameUniqueTextField from "@/components/groups/GroupNameUniqueTextField.vue"
@@ -92,8 +96,12 @@ import GroupNameUniqueTextField from "@/components/groups/GroupNameUniqueTextFie
 const snack = useSnack()
 const router = useRouter()
 
+// Group Admins create groups of their own kind; only System Admins choose. See TK-24.
+const { isExternal, isSystemAdmin } = useCurrentUser<true>()
+
 const groupAttributes = ref<Partial<Group>>({
   name: "",
+  isExternal: isExternal.value,
 })
 const isLoading = ref(false)
 const form = ref<InstanceType<typeof VForm> | null>(null)

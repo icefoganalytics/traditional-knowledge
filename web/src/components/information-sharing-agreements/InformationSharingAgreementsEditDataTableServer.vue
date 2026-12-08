@@ -16,20 +16,20 @@
       <strong>{{ item.title }}</strong>
     </template>
     <template #item.externalGroupId="{ item }">
-      <em v-if="isNil(item.externalGroupId) || isNil(item.externalGroupContactId)"
+      <em v-if="isNil(item.externalGroup) || isNil(item.externalGroupContactId)"
         >No external group</em
       >
       <template v-else>
-        <div><GroupNameText :group-id="item.externalGroupId" /></div>
+        <div>{{ formatGroupName(item.externalGroup) }}</div>
         <div><UserNameText :user-id="item.externalGroupContactId" /></div>
       </template>
     </template>
     <template #item.internalGroupId="{ item }">
-      <em v-if="isNil(item.internalGroupId) || isNil(item.internalGroupContactId)"
+      <em v-if="isNil(item.internalGroup) || isNil(item.internalGroupContactId)"
         >No internal group</em
       >
       <template v-else>
-        <div><GroupNameText :group-id="item.internalGroupId" /></div>
+        <div>{{ formatGroupName(item.internalGroup) }}</div>
         <div><UserNameText :user-id="item.internalGroupContactId" /></div>
       </template>
     </template>
@@ -86,6 +86,7 @@ import { isNil } from "lodash"
 
 import { formatDate } from "@/utils/formatters"
 
+import { type GroupAsReference } from "@/api/groups-api"
 import informationSharingAgreementsApi from "@/api/information-sharing-agreements-api"
 import useVuetifySortByToSafeRouteQuery from "@/use/utils/use-vuetify-sort-by-to-safe-route-query"
 import useVuetifySortByToSequelizeSafeOrder from "@/use/utils/use-vuetify-sort-by-to-sequelize-safe-order"
@@ -96,11 +97,16 @@ import useInformationSharingAgreements, {
   type InformationSharingAgreementFiltersOptions,
 } from "@/use/use-information-sharing-agreements"
 
-import GroupNameText from "@/components/groups/GroupNameText.vue"
 import UserNameText from "@/components/users/UserNameText.vue"
 
 type InformationSharingAgreementTableRow = {
   item: InformationSharingAgreementAsIndex
+}
+
+function formatGroupName({ name, acronym }: GroupAsReference): string {
+  if (isNil(acronym)) return name
+
+  return `${name} (${acronym})`
 }
 
 const props = withDefaults(

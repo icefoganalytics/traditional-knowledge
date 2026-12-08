@@ -2,21 +2,25 @@ import { type Path } from "@/utils/deep-pick"
 
 import GenericStatePolicy from "@/policies/information-sharing-agreements/generic-state-policy"
 
+/**
+ * A draft has no ISA Groups yet; they are created on signing. Until then only its creator,
+ * who must finish the remaining steps, and System Admins may work on it. Deleting is for
+ * System Admins only. See TK-24.
+ */
 export class DraftStatePolicy extends GenericStatePolicy {
   show(): boolean {
-    if (this.user.id === this.record.creatorId) return true
-
-    return false
+    return this.update()
   }
 
   update(): boolean {
+    if (this.user.isSystemAdmin) return true
     if (this.user.id === this.record.creatorId) return true
 
     return false
   }
 
   destroy(): boolean {
-    if (this.user.id === this.record.creatorId) return true
+    if (this.user.isSystemAdmin) return true
 
     return false
   }

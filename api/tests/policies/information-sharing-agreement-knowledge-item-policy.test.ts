@@ -1,6 +1,10 @@
 import { describe, test, expect } from "vitest"
 
-import { InformationSharingAgreement } from "@/models"
+import {
+  InformationSharingAgreement,
+  InformationSharingAgreementKnowledgeItem,
+  User,
+} from "@/models"
 import {
   externalOrganizationFactory,
   knowledgeItemFactory,
@@ -9,6 +13,7 @@ import {
   informationSharingAgreementFactory,
   informationSharingAgreementAccessGrantFactory,
   userFactory,
+  userGroupFactory,
 } from "@/tests/factories"
 
 import InformationSharingAgreementKnowledgeItemPolicy from "@/policies/information-sharing-agreement-knowledge-item-policy"
@@ -118,7 +123,8 @@ describe("api/src/policies/information-sharing-agreement-knowledge-item-policy.t
         expect(results).toEqual([expect.objectContaining({ id: link.id })])
       })
 
-      test("given the owner of the knowledge item, returns the link", async () => {
+      // Not even the creator may see the knowledge outside the ISA Group. See TK-24.
+      test("given the owner of the knowledge item without an access grant, returns nothing", async () => {
         // Arrange
         const owner = await userFactory.create({ isExternal: false })
         const internalGroup = await groupFactory.create({ isExternal: false })
@@ -129,7 +135,7 @@ describe("api/src/policies/information-sharing-agreement-knowledge-item-policy.t
           internalGroupId: internalGroup.id,
         })
         const knowledgeItem = await knowledgeItemFactory.create({ userId: owner.id })
-        const link = await informationSharingAgreementKnowledgeItemFactory.create({
+        await informationSharingAgreementKnowledgeItemFactory.create({
           informationSharingAgreementId: informationSharingAgreement.id,
           knowledgeItemId: knowledgeItem.id,
           creatorId: owner.id,
@@ -140,7 +146,100 @@ describe("api/src/policies/information-sharing-agreement-knowledge-item-policy.t
 
         // Assert
         const results = await scoped.findAll()
-        expect(results).toEqual([expect.objectContaining({ id: link.id })])
+        expect(results).toEqual([])
+      })
+    })
+
+    // Only the group admin of the associated ISA creates its Knowledge Items. See TK-24.
+    describe("#create", () => {
+      function buildLinkFor(informationSharingAgreement: InformationSharingAgreement) {
+        const link = InformationSharingAgreementKnowledgeItem.build()
+        link.informationSharingAgreement = informationSharingAgreement
+        return link
+      }
+
+      async function asCurrentUser(user: User) {
+        return User.withScope(["asCurrentUser"]).findByPk(user.id, { rejectOnEmpty: true })
+      }
+
+      test("when actor is the admin of the agreement's internal group, returns true", async () => {
+        // Arrange
+        const user = await userFactory.create({ isExternal: false })
+        const internalGroup = await groupFactory.create({ isExternal: false })
+        await userGroupFactory.create({ userId: user.id, groupId: internalGroup.id, isAdmin: true })
+        const informationSharingAgreement = await informationSharingAgreementFactory.create({
+          status: InformationSharingAgreement.Status.SIGNED,
+          internalGroupId: internalGroup.id,
+        })
+        const actor = await asCurrentUser(user)
+
+        // Act, Assert
+        const link = buildLinkFor(informationSharingAgreement)
+        expect(new InformationSharingAgreementKnowledgeItemPolicy(actor, link).create()).toBe(true)
+      })
+
+      test("when actor is an internal group admin of a different group, returns false", async () => {
+        // Arrange
+        const user = await userFactory.create({ isExternal: false })
+        const otherGroup = await groupFactory.create({ isExternal: false })
+        await userGroupFactory.create({ userId: user.id, groupId: otherGroup.id, isAdmin: true })
+        const internalGroup = await groupFactory.create({ isExternal: false })
+        const informationSharingAgreement = await informationSharingAgreementFactory.create({
+          status: InformationSharingAgreement.Status.SIGNED,
+          internalGroupId: internalGroup.id,
+        })
+        const actor = await asCurrentUser(user)
+
+        // Act, Assert
+        const link = buildLinkFor(informationSharingAgreement)
+        expect(new InformationSharingAgreementKnowledgeItemPolicy(actor, link).create()).toBe(false)
+      })
+
+      test("when actor is the admin of the agreement's external group, returns false", async () => {
+        // Arrange
+        const externalOrganization = await externalOrganizationFactory.create()
+        const user = await userFactory.create({
+          isExternal: true,
+          externalOrganizationId: externalOrganization.id,
+        })
+        const externalGroup = await groupFactory.create({ isExternal: true })
+        await userGroupFactory.create({ userId: user.id, groupId: externalGroup.id, isAdmin: true })
+        const informationSharingAgreement = await informationSharingAgreementFactory.create({
+          status: InformationSharingAgreement.Status.SIGNED,
+          internalGroupId: (await groupFactory.create({ isExternal: false })).id,
+          externalGroupId: externalGroup.id,
+        })
+        const actor = await asCurrentUser(user)
+
+        // Act, Assert
+        const link = buildLinkFor(informationSharingAgreement)
+        expect(new InformationSharingAgreementKnowledgeItemPolicy(actor, link).create()).toBe(false)
+      })
+
+      test("when actor is the agreement's creator or a system admin outside the group, returns false", async () => {
+        // Arrange
+        const creator = await userFactory.create({ isExternal: false })
+        const systemAdmin = await userFactory.create({ roles: [User.Roles.SYSTEM_ADMIN] })
+        const informationSharingAgreement = await informationSharingAgreementFactory.create({
+          creatorId: creator.id,
+          status: InformationSharingAgreement.Status.SIGNED,
+          internalGroupId: (await groupFactory.create({ isExternal: false })).id,
+        })
+        const link = buildLinkFor(informationSharingAgreement)
+
+        // Act, Assert
+        expect(
+          new InformationSharingAgreementKnowledgeItemPolicy(
+            await asCurrentUser(creator),
+            link
+          ).create()
+        ).toBe(false)
+        expect(
+          new InformationSharingAgreementKnowledgeItemPolicy(
+            await asCurrentUser(systemAdmin),
+            link
+          ).create()
+        ).toBe(false)
       })
     })
   })

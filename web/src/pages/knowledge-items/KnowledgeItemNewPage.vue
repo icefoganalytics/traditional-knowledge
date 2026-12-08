@@ -8,9 +8,12 @@
       <h3 class="mb-4">Select the ISA you want to add TK to.</h3>
       <InformationSharingAgreementSearchableAutocomplete
         v-model="informationSharingAgreementId"
-        :where="{ status: InformationSharingAgreementStatuses.SIGNED }"
+        :where="{
+          status: InformationSharingAgreementStatuses.SIGNED,
+          internalGroupId: internalAdminGroupIds,
+        }"
         :filters="{ notLinkedToAnyKnowledgeItem: true }"
-        hint="Only signed ISAs that don't have TK yet are listed."
+        hint="Only signed ISAs you administer that don't have TK yet are listed."
       />
       <div class="d-flex mt-6">
         <v-spacer />
@@ -89,12 +92,16 @@ import { InformationSharingAgreementStatuses } from "@/api/information-sharing-a
 import { type KnowledgeItemCreationAttributes } from "@/api/information-sharing-agreements/knowledge-items-api"
 
 import useBreadcrumbs, { BASE_CRUMB } from "@/use/use-breadcrumbs"
+import useCurrentUser from "@/use/use-current-user"
 import useInformationSharingAgreement from "@/use/use-information-sharing-agreement"
 import useSnack from "@/use/use-snack"
 
 import EnhancedFileInput from "@/components/common/EnhancedFileInput.vue"
 import FileDrop from "@/components/common/FileDrop.vue"
 import InformationSharingAgreementSearchableAutocomplete from "@/components/information-sharing-agreements/InformationSharingAgreementSearchableAutocomplete.vue"
+
+// Only the agreement's internal Group Admin may add its TK. See TK-24.
+const { internalAdminGroupIds } = useCurrentUser<true>()
 
 const step = ref(1)
 

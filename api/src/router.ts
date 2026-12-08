@@ -129,10 +129,7 @@ router
   .patch(CategoriesController.update)
   .delete(CategoriesController.destroy)
 
-router
-  .route("/api/knowledge-items")
-  .get(KnowledgeItemsController.index)
-  .post(KnowledgeItemsController.create)
+router.route("/api/knowledge-items").get(KnowledgeItemsController.index)
 router
   .route("/api/knowledge-items/:knowledgeItemId")
   .get(KnowledgeItemsController.show)

@@ -102,13 +102,20 @@ const { informationSharingAgreementId } = toRefs(props)
 const { informationSharingAgreement, isLoading: isLoadingInformationSharingAgreement } =
   useInformationSharingAgreement(informationSharingAgreementId)
 
-const { currentUser, isSystemAdmin, canCreateKnowledgeItems } = useCurrentUser<true>()
+const { currentUser, isSystemAdmin, isGroupAdminFor } = useCurrentUser<true>()
 // Mirrors RevertToDraftPolicy#create.
 const canRevertToDraft = computed(
   () =>
     isSystemAdmin.value === true ||
     informationSharingAgreement.value?.creatorId === currentUser.value.id
 )
+// Mirrors InformationSharingAgreementKnowledgeItemPolicy#create.
+const canCreateKnowledgeItem = computed(() => {
+  const internalGroupId = informationSharingAgreement.value?.internalGroupId
+  if (isNil(internalGroupId)) return false
+
+  return isGroupAdminFor(internalGroupId)
+})
 
 const hasSignedConfidentialityReceipt = computed(() => {
   if (isNil(informationSharingAgreement.value)) {
@@ -156,7 +163,7 @@ const primaryButtonAttributes = computed(() => {
     return {
       primaryButtonText: "Create Knowledge Item",
       primaryButtonProps: {
-        disabled: !canCreateKnowledgeItems.value,
+        disabled: !canCreateKnowledgeItem.value,
         onClick: () => openCreateKnowledgeItemDialog(),
       },
     }

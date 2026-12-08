@@ -22,13 +22,12 @@ export class InformationSharingAgreementKnowledgeItemPolicy extends PolicyFactor
     return this.knowledgeItemsPolicy.show()
   }
 
+  /**
+   * Creating a Knowledge Item under an agreement, or linking one to it, is for the admin
+   * of that agreement's internal ISA Group only. See TK-24.
+   */
   create(): boolean {
-    if (this.user.id === this.informationSharingAgreement.creatorId) return true
-    if (this.user.isSystemAdmin) return true
-    if (this.isAdminOfInternalGroup()) return true
-    if (this.isAdminOfExternalGroup()) return true
-
-    return false
+    return this.isAdminOfInternalGroup()
   }
 
   update(): boolean {

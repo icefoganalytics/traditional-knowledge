@@ -14,7 +14,6 @@ import {
   informationSharingAgreementKnowledgeItemFactory,
   informationSharingAgreementFactory,
   userFactory,
-  userGroupFactory,
 } from "@/tests/factories"
 
 import KnowledgeItemsPolicy from "@/policies/knowledge-items-policy"
@@ -44,59 +43,16 @@ describe("api/src/policies/knowledge-items-policy.ts", () => {
       await knowledgeItem.reload({ include: ["accessGrants"] })
     }
 
-    describe("#create", () => {
-      test("when actor is an internal group admin, returns true", async () => {
-        // Arrange
-        const user = await userFactory.create({ isExternal: false })
-        const group = await groupFactory.create({ isExternal: false })
-        await userGroupFactory.create({ userId: user.id, groupId: group.id, isAdmin: true })
-        const actor = await User.withScope(["asCurrentUser"]).findByPk(user.id, {
-          rejectOnEmpty: true,
-        })
-        const knowledgeItem = KnowledgeItem.build()
-
-        // Act, Assert
-        expect(new KnowledgeItemsPolicy(actor, knowledgeItem).create()).toBe(true)
-      })
-
-      test("when actor is internal but not a group admin, returns false", async () => {
-        // Arrange
-        const user = await userFactory.create({ isExternal: false })
-        const group = await groupFactory.create({ isExternal: false })
-        await userGroupFactory.create({ userId: user.id, groupId: group.id, isAdmin: false })
-        const actor = await User.withScope(["asCurrentUser"]).findByPk(user.id, {
-          rejectOnEmpty: true,
-        })
-        const knowledgeItem = KnowledgeItem.build()
-
-        // Act, Assert
-        expect(new KnowledgeItemsPolicy(actor, knowledgeItem).create()).toBe(false)
-      })
-
-      // External Users cannot create ISAs or Knowledge Items.
-      test("when actor is external, returns false", async () => {
-        // Arrange
-        const externalOrganization = await externalOrganizationFactory.create()
-        const actor = await userFactory.create({
-          isExternal: true,
-          externalOrganizationId: externalOrganization.id,
-        })
-        const knowledgeItem = KnowledgeItem.build()
-
-        // Act, Assert
-        expect(new KnowledgeItemsPolicy(actor, knowledgeItem).create()).toBe(false)
-      })
-    })
-
     describe("#show", () => {
-      test("when actor is the owner, returns true", async () => {
+      // Not even the creator may view it outside the ISA Group. See TK-24.
+      test("when actor is the owner without an access grant, returns false", async () => {
         // Arrange
         const owner = await userFactory.create()
         const knowledgeItem = await knowledgeItemFactory.create({ userId: owner.id })
         await knowledgeItem.reload({ include: ["accessGrants"] })
 
         // Act, Assert
-        expect(new KnowledgeItemsPolicy(owner, knowledgeItem).show()).toBe(true)
+        expect(new KnowledgeItemsPolicy(owner, knowledgeItem).show()).toBe(false)
       })
 
       // Respective Knowledge Items are visible only to ISA Group Members.
@@ -173,14 +129,14 @@ describe("api/src/policies/knowledge-items-policy.ts", () => {
     })
 
     describe("#update", () => {
-      test("when actor is the owner, returns true", async () => {
+      test("when actor is the owner without an access grant, returns false", async () => {
         // Arrange
         const owner = await userFactory.create()
         const knowledgeItem = await knowledgeItemFactory.create({ userId: owner.id })
         await knowledgeItem.reload({ include: ["accessGrants"] })
 
         // Act, Assert
-        expect(new KnowledgeItemsPolicy(owner, knowledgeItem).update()).toBe(true)
+        expect(new KnowledgeItemsPolicy(owner, knowledgeItem).update()).toBe(false)
       })
 
       // Only Group Admins can add attachments to Knowledge Items. Admin-level ISA access

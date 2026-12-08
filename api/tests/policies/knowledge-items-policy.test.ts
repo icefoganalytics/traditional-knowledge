@@ -55,20 +55,36 @@ describe("api/src/policies/knowledge-items-policy.ts", () => {
         expect(new KnowledgeItemsPolicy(owner, knowledgeItem).show()).toBe(false)
       })
 
-      // Respective Knowledge Items are visible only to ISA Group Members.
-      test("when actor has an access grant on the item's agreement, returns true", async () => {
+      // The Knowledge Item itself is for the ISA Group Admins; regular members see only
+      // its attachments. See TK-24.
+      test("when actor has an admin-level access grant on the item's agreement, returns true", async () => {
         // Arrange
-        const grantee = await userFactory.create()
+        const groupAdmin = await userFactory.create()
         const owner = await userFactory.create()
         const knowledgeItem = await knowledgeItemFactory.create({ userId: owner.id })
         await grantAccess(
           knowledgeItem,
-          grantee.id,
+          groupAdmin.id,
+          InformationSharingAgreementAccessGrant.AccessLevels.ADMIN
+        )
+
+        // Act, Assert
+        expect(new KnowledgeItemsPolicy(groupAdmin, knowledgeItem).show()).toBe(true)
+      })
+
+      test("when actor has only a read-level access grant, returns false", async () => {
+        // Arrange
+        const member = await userFactory.create()
+        const owner = await userFactory.create()
+        const knowledgeItem = await knowledgeItemFactory.create({ userId: owner.id })
+        await grantAccess(
+          knowledgeItem,
+          member.id,
           InformationSharingAgreementAccessGrant.AccessLevels.READ
         )
 
         // Act, Assert
-        expect(new KnowledgeItemsPolicy(grantee, knowledgeItem).show()).toBe(true)
+        expect(new KnowledgeItemsPolicy(member, knowledgeItem).show()).toBe(false)
       })
 
       // If a user is not part of the ISA Group, they should not be able to open any
@@ -190,6 +206,32 @@ describe("api/src/policies/knowledge-items-policy.ts", () => {
 
         // Act, Assert
         expect(new KnowledgeItemsPolicy(reader, knowledgeItem).update()).toBe(false)
+      })
+    })
+
+    describe(".policyScope", () => {
+      test("returns items the actor administers, not those they are only a member of", async () => {
+        // Arrange
+        const actor = await userFactory.create()
+        const administeredKnowledgeItem = await knowledgeItemFactory.create()
+        await grantAccess(
+          administeredKnowledgeItem,
+          actor.id,
+          InformationSharingAgreementAccessGrant.AccessLevels.ADMIN
+        )
+        const memberKnowledgeItem = await knowledgeItemFactory.create()
+        await grantAccess(
+          memberKnowledgeItem,
+          actor.id,
+          InformationSharingAgreementAccessGrant.AccessLevels.READ
+        )
+
+        // Act
+        const scoped = KnowledgeItemsPolicy.applyScope([], actor)
+
+        // Assert
+        const ids = (await scoped.findAll()).map((knowledgeItem) => knowledgeItem.id)
+        expect(ids).toEqual([administeredKnowledgeItem.id])
       })
     })
   })

@@ -16,7 +16,10 @@
       cols="12"
       md="8"
     >
-      <v-card class="border">
+      <v-card
+        v-if="isKnowledgeItemAdmin"
+        class="border"
+      >
         <v-tabs
           slider-color="primary"
           grow
@@ -51,12 +54,13 @@
 
       <KnowledgeItemAttachmentsCard
         :knowledge-item-id="informationSharingAgreementKnowledgeItem.knowledgeItemId"
-        class="mt-5"
+        :class="{ 'mt-5': isKnowledgeItemAdmin }"
         @accessed="reloadKnowledgeItemAuditCard"
       />
     </v-col>
 
     <v-col
+      v-if="isKnowledgeItemAdmin"
       cols="12"
       md="4"
     >
@@ -99,6 +103,7 @@ import { formatInformationSharingAgreementNumber } from "@/utils/formatters"
 import knowledgeItemsApi from "@/api/knowledge-items-api"
 
 import useBreadcrumbs, { BASE_CRUMB } from "@/use/use-breadcrumbs"
+import useCurrentUser from "@/use/use-current-user"
 import useInformationSharingAgreementKnowledgeItem from "@/use/use-information-sharing-agreement-knowledge-item"
 import useSnack from "@/use/use-snack"
 
@@ -135,6 +140,13 @@ const informationSharingAgreementKnowledgeItem = computed(() => {
 
 const informationSharingAgreementNumber = computed(() =>
   formatInformationSharingAgreementNumber(parseInt(props.informationSharingAgreementId))
+)
+
+// Regular ISA Group members see only the attachments; the Knowledge Item itself is for the
+// agreement's Group Admins. Mirrors KnowledgeItemsPolicy#show. See TK-24.
+const { isAdminForInformationSharingAgreement } = useCurrentUser<true>()
+const isKnowledgeItemAdmin = computed(() =>
+  isAdminForInformationSharingAgreement(parseInt(props.informationSharingAgreementId))
 )
 
 const knowledgeItemAuditCard =

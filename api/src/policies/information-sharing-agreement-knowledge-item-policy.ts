@@ -1,4 +1,4 @@
-import { type Attributes, type FindOptions } from "@sequelize/core"
+import { type Attributes, type FindOptions, Op, sql } from "@sequelize/core"
 import { isNil, isUndefined } from "lodash"
 
 import { type Path } from "@/utils/deep-pick"
@@ -6,20 +6,23 @@ import {
   InformationSharingAgreementKnowledgeItem,
   User,
   type InformationSharingAgreement,
+  type KnowledgeItem,
 } from "@/models"
 import { PolicyFactory } from "@/policies/base-policy"
-import KnowledgeItemsPolicy from "@/policies/knowledge-items-policy"
 import InformationSharingAgreementPolicy from "@/policies/information-sharing-agreement-policy"
 
 export class InformationSharingAgreementKnowledgeItemPolicy extends PolicyFactory(
   InformationSharingAgreementKnowledgeItem
 ) {
+  /**
+   * Both halves must be readable: seeing the agreement alone would reveal which Knowledge
+   * Items hang off it. Any ISA Group member of the Knowledge Item sees the link, so they
+   * can reach its attachments; the item itself stays with the admins. See TK-24.
+   */
   show(): boolean {
-    // Both halves must be readable. Seeing the agreement is not enough: that would
-    // reveal which Knowledge Items are attached to it. See TK-24.
     if (!this.informationSharingAgreementPolicy.show()) return false
 
-    return this.knowledgeItemsPolicy.show()
+    return this.knowledgeItem.hasAccessGrantFor(this.user.id)
   }
 
   /**
@@ -60,8 +63,24 @@ export class InformationSharingAgreementKnowledgeItemPolicy extends PolicyFactor
     user: User
   ): FindOptions<Attributes<InformationSharingAgreementKnowledgeItem>> {
     // Intersects both scopes. Scoping on the agreement alone would list every Knowledge
-    // Item attached to every agreement an internal user can see. See TK-24.
+    // Item attached to every agreement an internal user can see. Values are interpolated,
+    // not replaced, so the scopes survive being spread into includes. See TK-24.
+    const memberKnowledgeItemIds = sql`
+      (
+        SELECT
+          archive_item_information_sharing_agreement_access_grants.archive_item_id
+        FROM
+          archive_item_information_sharing_agreement_access_grants
+        WHERE
+          archive_item_information_sharing_agreement_access_grants.user_id = ${user.id}
+      )
+    `
     return {
+      where: {
+        knowledgeItemId: {
+          [Op.in]: memberKnowledgeItemIds,
+        },
+      },
       include: [
         {
           association: "informationSharingAgreement",
@@ -69,23 +88,17 @@ export class InformationSharingAgreementKnowledgeItemPolicy extends PolicyFactor
           ...InformationSharingAgreementPolicy.policyScope(user),
           required: true,
         },
-        {
-          association: "knowledgeItem",
-          attributes: ["id"],
-          ...KnowledgeItemsPolicy.policyScope(user),
-          required: true,
-        },
       ],
     }
   }
 
-  private get knowledgeItemsPolicy(): KnowledgeItemsPolicy {
+  private get knowledgeItem(): KnowledgeItem {
     const { knowledgeItem } = this.record
     if (isUndefined(knowledgeItem)) {
       throw new Error("Expected knowledge item association to be pre-loaded")
     }
 
-    return new KnowledgeItemsPolicy(this.user, knowledgeItem)
+    return knowledgeItem
   }
 
   private get informationSharingAgreementPolicy(): InformationSharingAgreementPolicy {

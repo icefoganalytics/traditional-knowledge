@@ -1,3 +1,6 @@
+import { type Policy } from "@/api/base-api"
+import http from "@/api/http-client"
+
 export type KnowledgeItemFile = {
   id: number
   knowledgeItemId: number | null
@@ -15,4 +18,15 @@ export type KnowledgeItemFile = {
   updatedAt: Date | null
 }
 
-// API does not currently exist
+export const knowledgeItemFilesApi = {
+  /** Any ISA Group member may list attachments; the Knowledge Item itself is admin-only. */
+  async list(knowledgeItemId: number): Promise<{
+    knowledgeItemFiles: KnowledgeItemFile[]
+    policy: Policy
+  }> {
+    const { data } = await http.get(`/api/knowledge-items/${knowledgeItemId}/files`)
+    return data
+  },
+}
+
+export default knowledgeItemFilesApi

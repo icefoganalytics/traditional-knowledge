@@ -172,7 +172,9 @@ const userProfileLink = computed(() => {
 
   // External users live on a different edit page, so route by the user's own type
   // rather than always assuming internal. See TK-36.
-  if (!isNil(user.value) && canManage(user.value)) {
+  // Deleted users are still shown on the records that reference them, but can no
+  // longer be edited. See TK-89.
+  if (!isNil(user.value) && isNil(user.value.deletedAt) && canManage(user.value)) {
     return {
       name: user.value.isExternal
         ? "users/UserExternalEditPage"

@@ -41,10 +41,10 @@
 <script lang="ts" setup>
 import { isEmpty } from "lodash"
 
-import { type User } from "@/api/users-api"
+import { type UserAsIndex } from "@/api/users-api"
 
 defineProps<{
-  user: User
+  user: UserAsIndex
 }>()
 </script>
 

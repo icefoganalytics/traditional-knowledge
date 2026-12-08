@@ -68,10 +68,12 @@ export class UsersController extends BaseController<User> {
 
   async create() {
     try {
-      // The policy branches on whether the user being created is internal or external,
-      // so it must see the requested attributes rather than an empty record. See TK-36.
+      // The policy branches on whether the user being created is internal or external, and
+      // on their First Nation, so it must see the requested attributes rather than an empty
+      // record. See TK-24 and TK-36.
       const requestedUser = User.build()
       requestedUser.isExternal = this.request.body.isExternal === true
+      requestedUser.externalOrganizationId = this.request.body.externalOrganizationId ?? null
       const policy = this.buildPolicy(requestedUser)
       if (!policy.create()) {
         return this.response.status(403).json({

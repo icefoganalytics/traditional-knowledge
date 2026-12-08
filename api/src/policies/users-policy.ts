@@ -1,4 +1,5 @@
 import { Attributes, FindOptions, Op } from "@sequelize/core"
+import { isNil } from "lodash"
 
 import { Path } from "@/utils/deep-pick"
 import { User } from "@/models"
@@ -50,16 +51,16 @@ export class UsersPolicy extends PolicyFactory(User) {
   }
 
   /**
-   * Anyone administering users sees every record. Everyone else sees a directory:
+   * YG staff administering users see every record. Everyone else sees a directory:
    * active users only, and an external user additionally sees only their own
-   * organization's people, never another First Nation's. The contact autocompletes in
-   * the agreement forms read through this scope, so it stays permissive enough for
-   * them. See TK-24.
+   * organization's people, never another First Nation's. A First Nation External Admin
+   * also sees their own First Nation's deactivated users, so they can manage them. The
+   * contact autocompletes in the agreement forms read through this scope, so it stays
+   * permissive enough for them. See TK-24.
    */
   static policyScope(user: User): FindOptions<Attributes<User>> {
-    if (user.isSystemAdmin || user.isAdmin || user.isExternalAdmin) {
-      return ALL_RECORDS_SCOPE
-    }
+    if (user.isSystemAdmin) return ALL_RECORDS_SCOPE
+    if (!user.isExternal && (user.isAdmin || user.isExternalAdmin)) return ALL_RECORDS_SCOPE
 
     const visibleToEveryone = {
       deactivatedAt: {
@@ -71,13 +72,27 @@ export class UsersPolicy extends PolicyFactory(User) {
       return { where: visibleToEveryone }
     }
 
+    const directory = {
+      ...visibleToEveryone,
+      [Op.or]: [
+        { isExternal: false },
+        { externalOrganizationId: user.externalOrganizationId },
+        { id: user.id },
+      ],
+    }
+
+    if (!user.isExternalAdmin || isNil(user.externalOrganizationId)) {
+      return { where: directory }
+    }
+
     return {
       where: {
-        ...visibleToEveryone,
         [Op.or]: [
-          { isExternal: false },
-          { externalOrganizationId: user.externalOrganizationId },
-          { id: user.id },
+          directory,
+          {
+            isExternal: true,
+            externalOrganizationId: user.externalOrganizationId,
+          },
         ],
       },
     }

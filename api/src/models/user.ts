@@ -202,12 +202,20 @@ export class User extends BaseModel<InferAttributes<User>, InferCreationAttribut
 
   /**
    * The user administration matrix, in one place so policies, services and the UI
-   * cannot drift apart. See TK-36.
+   * cannot drift apart. A First Nation user holding External Admin manages only their own
+   * First Nation's users. See TK-24 and TK-36.
    */
   canManageUser(target: User): boolean {
     if (this.isSystemAdmin) return true
     if (this.isAdmin && target.isExternal !== true) return true
-    if (this.isExternalAdmin && target.isExternal === true) return true
+    if (this.isExternalAdmin && target.isExternal === true) {
+      if (!this.isExternal) return true
+
+      return (
+        !isNil(this.externalOrganizationId) &&
+        target.externalOrganizationId === this.externalOrganizationId
+      )
+    }
 
     return false
   }

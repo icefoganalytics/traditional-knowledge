@@ -1,6 +1,6 @@
 import { User } from "@/models"
 
-import { userFactory } from "@/tests/factories"
+import { externalOrganizationFactory, userFactory } from "@/tests/factories"
 
 import UpdateService from "@/services/users/update-service"
 
@@ -73,6 +73,34 @@ describe("api/src/services/users/update-service.ts", () => {
 
         // Assert
         expect(updatedUser.title).toBe("Updated Title")
+      })
+
+      // See TK-24.
+      test("when currentUser is a First Nation External Admin and moves a user to another First Nation, throws", async () => {
+        // Arrange
+        const ownOrganization = await externalOrganizationFactory.create()
+        const otherOrganization = await externalOrganizationFactory.create()
+        const currentUser = await userFactory.create({
+          roles: [User.Roles.EXTERNAL_ADMIN],
+          isExternal: true,
+          externalOrganizationId: ownOrganization.id,
+        })
+        const target = await userFactory.create({
+          isExternal: true,
+          externalOrganizationId: ownOrganization.id,
+        })
+
+        // Act, Assert
+        await expect(
+          UpdateService.perform(
+            target,
+            { externalOrganizationId: otherOrganization.id },
+            currentUser
+          )
+        ).rejects.toThrow("You are not authorized to assign users to that First Nation")
+
+        await target.reload()
+        expect(target.externalOrganizationId).toBe(ownOrganization.id)
       })
     })
   })

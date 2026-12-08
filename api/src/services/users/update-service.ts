@@ -1,5 +1,5 @@
 import { Attributes } from "@sequelize/core"
-import { isNil } from "lodash"
+import { isNil, isUndefined } from "lodash"
 
 import db, { User } from "@/models"
 import BaseService from "@/services/base-service"
@@ -17,6 +17,7 @@ export class UpdateService extends BaseService {
 
   async perform(): Promise<User> {
     this.assertRolesAreGrantable()
+    this.assertFirstNationIsAssignable()
 
     return db.transaction(async () => {
       await this.user.update(this.attributes)
@@ -37,6 +38,22 @@ export class UpdateService extends BaseService {
     const ungrantableRole = roles.find((role) => !this.currentUser.canGrantRole(role))
     if (!isNil(ungrantableRole)) {
       throw new Error(`You are not authorized to grant the ${ungrantableRole} role`)
+    }
+  }
+
+  /**
+   * A First Nation External Admin cannot move a user, themselves included, into a First
+   * Nation they do not manage. See TK-24.
+   */
+  private assertFirstNationIsAssignable(): void {
+    const { externalOrganizationId } = this.attributes
+    if (isUndefined(externalOrganizationId)) return
+
+    const reassignedUser = User.build()
+    reassignedUser.isExternal = this.user.isExternal
+    reassignedUser.externalOrganizationId = externalOrganizationId
+    if (!this.currentUser.canManageUser(reassignedUser)) {
+      throw new Error("You are not authorized to assign users to that First Nation")
     }
   }
 }

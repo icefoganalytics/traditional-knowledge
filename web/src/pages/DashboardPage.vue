@@ -25,7 +25,7 @@
             </v-col>
           </v-row>
 
-          <v-row>
+          <v-row v-if="canCreateInformationSharingAgreements">
             <v-col cols="12">
               <DashboardStepCard
                 :step="2"
@@ -39,7 +39,7 @@
             </v-col>
           </v-row>
 
-          <v-row>
+          <v-row v-if="canCreateKnowledgeItems">
             <v-col cols="12">
               <DashboardStepCard
                 :step="3"
@@ -67,6 +67,9 @@ import DashboardStepCard from "@/components/common/DashboardStepCard.vue"
 import VaultInfoCard from "@/components/common/VaultInfoCard.vue"
 import VaultStatisticsCard from "@/components/common/VaultStatisticsCard.vue"
 import useBreadcrumbs from "@/use/use-breadcrumbs"
+import useCurrentUser from "@/use/use-current-user"
+
+const { canCreateInformationSharingAgreements, canCreateKnowledgeItems } = useCurrentUser<true>()
 
 useBreadcrumbs("Dashboard", [])
 </script>

@@ -14,6 +14,7 @@ import {
   informationSharingAgreementKnowledgeItemFactory,
   informationSharingAgreementFactory,
   userFactory,
+  userGroupFactory,
 } from "@/tests/factories"
 
 import KnowledgeItemsPolicy from "@/policies/knowledge-items-policy"
@@ -44,13 +45,32 @@ describe("api/src/policies/knowledge-items-policy.ts", () => {
     }
 
     describe("#create", () => {
-      test("when actor is internal, returns true", async () => {
+      test("when actor is an internal group admin, returns true", async () => {
         // Arrange
-        const actor = await userFactory.create({ isExternal: false })
+        const user = await userFactory.create({ isExternal: false })
+        const group = await groupFactory.create({ isExternal: false })
+        await userGroupFactory.create({ userId: user.id, groupId: group.id, isAdmin: true })
+        const actor = await User.withScope(["asCurrentUser"]).findByPk(user.id, {
+          rejectOnEmpty: true,
+        })
         const knowledgeItem = KnowledgeItem.build()
 
         // Act, Assert
         expect(new KnowledgeItemsPolicy(actor, knowledgeItem).create()).toBe(true)
+      })
+
+      test("when actor is internal but not a group admin, returns false", async () => {
+        // Arrange
+        const user = await userFactory.create({ isExternal: false })
+        const group = await groupFactory.create({ isExternal: false })
+        await userGroupFactory.create({ userId: user.id, groupId: group.id, isAdmin: false })
+        const actor = await User.withScope(["asCurrentUser"]).findByPk(user.id, {
+          rejectOnEmpty: true,
+        })
+        const knowledgeItem = KnowledgeItem.build()
+
+        // Act, Assert
+        expect(new KnowledgeItemsPolicy(actor, knowledgeItem).create()).toBe(false)
       })
 
       // External Users cannot create ISAs or Knowledge Items.
@@ -138,9 +158,9 @@ describe("api/src/policies/knowledge-items-policy.ts", () => {
         expect(new KnowledgeItemsPolicy(admin, knowledgeItem).show()).toBe(false)
       })
 
-      // Sys Admins should be allowed to view the knowledge if they are not part of the
-      // ISA Group. Distinct from ADMIN/EXTERNAL_ADMIN above: only SYSTEM_ADMIN bypasses.
-      test("when actor is a system admin with no access grant, returns true", async () => {
+      // Not even Sys Admins should be allowed to view the knowledge if they are not part
+      // of the ISA Group.
+      test("when actor is a system admin with no access grant, returns false", async () => {
         // Arrange
         const systemAdmin = await userFactory.create({ roles: [User.Roles.SYSTEM_ADMIN] })
         const owner = await userFactory.create()
@@ -148,7 +168,7 @@ describe("api/src/policies/knowledge-items-policy.ts", () => {
         await knowledgeItem.reload({ include: ["accessGrants"] })
 
         // Act, Assert
-        expect(new KnowledgeItemsPolicy(systemAdmin, knowledgeItem).show()).toBe(true)
+        expect(new KnowledgeItemsPolicy(systemAdmin, knowledgeItem).show()).toBe(false)
       })
     })
 

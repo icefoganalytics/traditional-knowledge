@@ -37,6 +37,7 @@
       </v-list-item>
 
       <v-list-item
+        v-if="canCreateInformationSharingAgreements"
         title="Create an ISA"
         :to="{
           name: 'information-sharing-agreements/InformationSharingAgreementNewPage',
@@ -45,6 +46,7 @@
       />
 
       <v-list-item
+        v-if="canCreateKnowledgeItems"
         title="Add TK"
         :to="{
           name: 'knowledge-items/KnowledgeItemNewPage',
@@ -84,7 +86,8 @@ function toggle() {
 
 const open = ref([])
 
-const { hasAdminAreaAccess } = useCurrentUser<true>()
+const { canCreateInformationSharingAgreements, canCreateKnowledgeItems, hasAdminAreaAccess } =
+  useCurrentUser<true>()
 
 defineExpose({
   toggle,

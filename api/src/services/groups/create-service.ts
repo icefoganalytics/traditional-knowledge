@@ -1,7 +1,7 @@
 import { Attributes } from "@sequelize/core"
 import { isNil } from "lodash"
 
-import { User, Group } from "@/models"
+import db, { User, Group, UserGroup } from "@/models"
 import BaseService from "@/services/base-service"
 
 export type GroupCreationAttributes = Partial<Attributes<Group>>
@@ -9,7 +9,11 @@ export type GroupCreationAttributes = Partial<Attributes<Group>>
 export class CreateService extends BaseService {
   constructor(
     private attributes: GroupCreationAttributes,
-    private currentUser: User
+    private currentUser: User,
+    private options: {
+      /** A Group Admin who creates a group administers it. See TK-24. */
+      addCreatorAsAdmin?: boolean
+    } = {}
   ) {
     super()
   }
@@ -21,13 +25,24 @@ export class CreateService extends BaseService {
       throw new Error("Name is required")
     }
 
-    const group = await Group.create({
-      creatorId: this.currentUser.id,
-      name,
-      ...optionalAttributes,
-    })
+    return db.transaction(async () => {
+      const group = await Group.create({
+        creatorId: this.currentUser.id,
+        name,
+        ...optionalAttributes,
+      })
 
-    return group
+      if (this.options.addCreatorAsAdmin) {
+        await UserGroup.create({
+          userId: this.currentUser.id,
+          groupId: group.id,
+          creatorId: this.currentUser.id,
+          isAdmin: true,
+        })
+      }
+
+      return group
+    })
   }
 }
 

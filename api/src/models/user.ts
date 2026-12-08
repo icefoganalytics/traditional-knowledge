@@ -227,6 +227,16 @@ export class User extends BaseModel<InferAttributes<User>, InferCreationAttribut
     return !isEmpty(this.adminGroups)
   }
 
+  /** "Internal Group Admin" in the TK-24 matrix: admin of at least one internal group. */
+  get isInternalGroupAdmin(): NonAttribute<boolean> {
+    return !this.isExternal && this.isGroupAdmin
+  }
+
+  /** "External Group Admin" in the TK-24 matrix: admin of at least one external group. */
+  get isExternalGroupAdmin(): NonAttribute<boolean> {
+    return this.isExternal && this.isGroupAdmin
+  }
+
   // Helper functions
   isGroupAdminOf(groupId: number): boolean {
     if (isUndefined(this.adminGroups)) {
@@ -242,6 +252,36 @@ export class User extends BaseModel<InferAttributes<User>, InferCreationAttribut
     }
 
     return this.groups.some((group) => group.id === groupId)
+  }
+
+  /**
+   * An agreement belongs to the First Nation of its external contact, and a group to the
+   * First Nation of its members. External users see only their own First Nation's.
+   * See TK-24.
+   */
+  isFromSameFirstNationAs(userId: number | null): boolean {
+    if (isNil(userId)) return false
+
+    return this.firstNationUsers().some((user) => user.id === userId)
+  }
+
+  isFirstNationGroup(groupId: number): boolean {
+    return this.firstNationUsers().some((user) => user.isMemberOfGroup(groupId))
+  }
+
+  private firstNationUsers(): User[] {
+    const { externalOrganization } = this
+    if (isUndefined(externalOrganization)) {
+      throw new Error("Expected externalOrganization association to be pre-loaded.")
+    }
+    if (isNil(externalOrganization)) return []
+
+    const { users } = externalOrganization
+    if (isUndefined(users)) {
+      throw new Error("Expected externalOrganization.users association to be pre-loaded.")
+    }
+
+    return users
   }
 
   isAdminForInformationSharingAgreement(informationSharingAgreementId: number): boolean {
@@ -430,6 +470,35 @@ export class User extends BaseModel<InferAttributes<User>, InferCreationAttribut
   // Scopes
   static establishScopes(): void {
     this.addSearchScope(["firstName", "lastName", "displayName", "email"])
+
+    /**
+     * Everything policies read off the current user. The First Nation's users and their
+     * groups back isFromSameFirstNationAs and isFirstNationGroup; deleted users are kept so
+     * an agreement stays with its First Nation after its contact leaves. See TK-24.
+     */
+    this.addScope("asCurrentUser", {
+      include: [
+        "groups",
+        "adminGroups",
+        "adminInformationSharingAgreementAccessGrants",
+        {
+          association: "externalOrganization",
+          include: [
+            {
+              association: "users",
+              attributes: ["id"],
+              paranoid: false,
+              include: [
+                {
+                  association: "groups",
+                  attributes: ["id"],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    })
 
     this.addScope("withRole", (role: string) => buildWithRoleScope(role))
 

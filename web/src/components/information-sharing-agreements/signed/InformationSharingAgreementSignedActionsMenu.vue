@@ -49,7 +49,7 @@
       />
     </v-list-item>
     <v-list-item
-      v-if="!isLoading"
+      v-if="!isLoading && canRevertToDraft"
       class="cursor-pointer"
     >
       <v-list-item-title>Revert to Draft</v-list-item-title>
@@ -82,6 +82,7 @@ import Api from "@/api"
 import useAuthenticatedDownload from "@/use/utils/use-authenticated-download"
 import useInformationSharingAgreement from "@/use/use-information-sharing-agreement"
 import useInformationSharingAgreementKnowledgeItems from "@/use/use-information-sharing-agreement-knowledge-items"
+import useCurrentUser from "@/use/use-current-user"
 
 import BaseActionsMenuBtnGroup from "@/components/common/BaseActionsMenuBtnGroup.vue"
 import InformationSharingAgreementKnowledgeItemCreateDialog from "@/components/information-sharing-agreements/knowledge-items/InformationSharingAgreementKnowledgeItemCreateDialog.vue"
@@ -100,6 +101,14 @@ const { informationSharingAgreementId } = toRefs(props)
 
 const { informationSharingAgreement, isLoading: isLoadingInformationSharingAgreement } =
   useInformationSharingAgreement(informationSharingAgreementId)
+
+const { currentUser, isSystemAdmin, canCreateKnowledgeItems } = useCurrentUser<true>()
+// Mirrors RevertToDraftPolicy#create.
+const canRevertToDraft = computed(
+  () =>
+    isSystemAdmin.value === true ||
+    informationSharingAgreement.value?.creatorId === currentUser.value.id
+)
 
 const hasSignedConfidentialityReceipt = computed(() => {
   if (isNil(informationSharingAgreement.value)) {
@@ -146,7 +155,10 @@ const primaryButtonAttributes = computed(() => {
   } else {
     return {
       primaryButtonText: "Create Knowledge Item",
-      primaryButtonProps: { onClick: () => openCreateKnowledgeItemDialog() },
+      primaryButtonProps: {
+        disabled: !canCreateKnowledgeItems.value,
+        onClick: () => openCreateKnowledgeItemDialog(),
+      },
     }
   }
 })

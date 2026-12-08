@@ -12,6 +12,7 @@
         Knowledge Item Description
         <v-spacer />
         <v-btn
+          v-if="policy?.destroy"
           size="small"
           color="error"
           variant="text"
@@ -101,7 +102,7 @@ const props = defineProps<{
 }>()
 
 const { knowledgeItemId } = toRefs(props)
-const { knowledgeItem } = useKnowledgeItem(knowledgeItemId)
+const { knowledgeItem, policy } = useKnowledgeItem(knowledgeItemId)
 
 const isDeleting = ref(false)
 const snack = useSnack()

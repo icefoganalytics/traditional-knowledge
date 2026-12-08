@@ -9,6 +9,7 @@ import {
   type WhereOptions,
 } from "@/api/base-api"
 import { type AttachmentAsReference } from "@/api/attachments-api"
+import { type GroupAsReference } from "@/api/groups-api"
 
 export enum InformationSharingAgreementAccessLevels {
   INTERNAL = "internal",
@@ -90,6 +91,8 @@ export type InformationSharingAgreementAsIndex = Pick<
   startDate: string | null
   endDate: string | null
 } & {
+  externalGroup: GroupAsReference | null
+  internalGroup: GroupAsReference | null
   policy: Policy
 }
 

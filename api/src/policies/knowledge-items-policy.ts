@@ -6,8 +6,11 @@ import { PolicyFactory } from "@/policies/base-policy"
 
 // TODO: consider replacing direct "user" access with access control record
 export class KnowledgeItemsPolicy extends PolicyFactory(KnowledgeItem) {
+  /**
+   * Beyond its creator, knowledge is protected by ISA Group membership alone. Not even a
+   * System Admin may open it without an access grant. See TK-24.
+   */
   show(): boolean {
-    if (this.user.isSystemAdmin) return true
     if (this.user.id === this.record.userId) return true
     if (this.record.hasAccessGrantFor(this.user.id)) return true
 
@@ -15,11 +18,10 @@ export class KnowledgeItemsPolicy extends PolicyFactory(KnowledgeItem) {
   }
 
   create(): boolean {
-    if (this.user.isExternal) {
-      return false
-    }
+    if (this.user.isSystemAdmin) return true
+    if (this.user.isInternalGroupAdmin) return true
 
-    return true
+    return false
   }
 
   update(): boolean {

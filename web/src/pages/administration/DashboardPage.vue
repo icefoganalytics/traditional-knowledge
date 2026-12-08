@@ -51,6 +51,7 @@
         </v-col>
 
         <v-col
+          v-if="isSystemAdmin"
           cols="12"
           md="3"
         >
@@ -74,6 +75,7 @@
         </v-col>
 
         <v-col
+          v-if="isSystemAdmin"
           cols="12"
           md="3"
         >
@@ -97,6 +99,7 @@
         </v-col>
 
         <v-col
+          v-if="!isExternal"
           cols="12"
           md="3"
         >
@@ -120,6 +123,7 @@
         </v-col>
 
         <v-col
+          v-if="isSystemAdmin"
           cols="12"
           md="3"
         >
@@ -148,6 +152,11 @@
 
 <script lang="ts" setup>
 import useBreadcrumbs, { BASE_CRUMB } from "@/use/use-breadcrumbs"
+import useCurrentUser from "@/use/use-current-user"
+
+// Retentions, Categories and Yukon First Nations are system configuration. External
+// users keep only Users and Groups. See TK-24.
+const { isExternal, isSystemAdmin } = useCurrentUser<true>()
 
 useBreadcrumbs("Administration Dashboard", [BASE_CRUMB])
 </script>

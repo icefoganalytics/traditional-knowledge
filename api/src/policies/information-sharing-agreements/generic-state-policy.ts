@@ -1,5 +1,3 @@
-import { isNil } from "lodash"
-
 import { type Path } from "@/utils/deep-pick"
 import { InformationSharingAgreement } from "@/models"
 import { PolicyFactory } from "@/policies/base-policy"
@@ -10,12 +8,12 @@ import { PolicyFactory } from "@/policies/base-policy"
  */
 export class GenericStatePolicy extends PolicyFactory(InformationSharingAgreement) {
   show(): boolean {
-    if (this.user.id === this.record.creatorId) return true
     if (this.user.isSystemAdmin) return true
     // Every internal Yukon Government employee may read the agreement. This is metadata
     // only; the Knowledge Items shared under it remain restricted. See TK-24.
     if (!this.user.isExternal) return true
-    if (this.isMemberOfExternalGroup()) return true
+    // External users see their own First Nation's agreements, in the ISA Group or not.
+    if (this.user.isFromSameFirstNationAs(this.record.externalGroupContactId)) return true
 
     return false
   }
@@ -34,13 +32,6 @@ export class GenericStatePolicy extends PolicyFactory(InformationSharingAgreemen
 
   permittedAttributes(): Path[] {
     return []
-  }
-
-  protected isMemberOfExternalGroup(): boolean {
-    const { externalGroupId } = this.record
-    if (isNil(externalGroupId)) return false
-
-    return this.user.isMemberOfGroup(externalGroupId)
   }
 }
 

@@ -1,21 +1,32 @@
 import { Attributes, FindOptions } from "@sequelize/core"
+import { isUndefined } from "lodash"
 
 import { Path } from "@/utils/deep-pick"
 import { UserGroup, User } from "@/models"
-import { ALL_RECORDS_SCOPE, PolicyFactory } from "@/policies/base-policy"
+import { PolicyFactory } from "@/policies/base-policy"
+import GroupPolicy from "@/policies/group-policy"
 
+/**
+ * Memberships are visible wherever their group is. Group Admins manage their own groups'
+ * members; groups only take users of their own kind (see UserGroup validators), and an
+ * External Group Admin may only add people from their own First Nation. See TK-24.
+ */
 export class UserGroupPolicy extends PolicyFactory(UserGroup) {
   show(): boolean {
-    // TODO: check if user groups should be public information or restricted?
-    // maybe you should only see user groups you are part of unless you are a system admin?
-    return true
+    const { group } = this.record
+    if (isUndefined(group)) {
+      throw new Error("Expected group association to be pre-loaded")
+    }
+
+    return new GroupPolicy(this.user, group).show()
   }
 
   create(): boolean {
     if (this.user.isSystemAdmin) return true
-    if (this.user.isGroupAdminOf(this.record.groupId)) return true
+    if (!this.user.isGroupAdminOf(this.record.groupId)) return false
+    if (this.user.isExternal) return this.user.isFromSameFirstNationAs(this.record.userId)
 
-    return false
+    return true
   }
 
   update(): boolean {
@@ -40,8 +51,17 @@ export class UserGroupPolicy extends PolicyFactory(UserGroup) {
     return ["userId", "groupId", ...this.permittedAttributes()]
   }
 
-  static policyScope(_user: User): FindOptions<Attributes<UserGroup>> {
-    return ALL_RECORDS_SCOPE
+  static policyScope(user: User): FindOptions<Attributes<UserGroup>> {
+    return {
+      include: [
+        {
+          association: "group",
+          attributes: [],
+          ...GroupPolicy.policyScope(user),
+          required: true,
+        },
+      ],
+    }
   }
 }
 

@@ -8,7 +8,7 @@
           density="compact"
         />
         <v-btn
-          v-if="isSystemAdmin"
+          v-if="isSystemAdmin || isGroupAdmin"
           color="primary"
           :to="{
             name: 'administration/groups/GroupNewPage',
@@ -44,7 +44,7 @@ const filters = computed(() => {
   }
 })
 
-const { isSystemAdmin } = useCurrentUser<true>()
+const { isGroupAdmin, isSystemAdmin } = useCurrentUser<true>()
 
 useBreadcrumbs("Groups", [
   ADMIN_CRUMB,

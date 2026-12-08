@@ -1,4 +1,3 @@
-import { Includeable } from "@sequelize/core"
 import { isNil } from "lodash"
 
 import { auth0Integration } from "@/integrations"
@@ -7,10 +6,7 @@ import BaseService from "@/services/base-service"
 import CreateService from "@/services/users/create-service"
 
 export class EnsureFromAuth0TokenService extends BaseService {
-  constructor(
-    private token: string,
-    private include?: Includeable | Includeable[]
-  ) {
+  constructor(private token: string) {
     super()
   }
 
@@ -19,9 +15,8 @@ export class EnsureFromAuth0TokenService extends BaseService {
       this.token
     )
 
-    const existingUser = await User.findOne({
+    const existingUser = await User.withScope(["asCurrentUser"]).findOne({
       where: { auth0Subject },
-      include: this.include,
     })
 
     if (!isNil(existingUser) && !isNil(existingUser.deactivatedAt)) {
@@ -30,9 +25,8 @@ export class EnsureFromAuth0TokenService extends BaseService {
       return existingUser
     }
 
-    const firstTimeUser = await User.findOne({
+    const firstTimeUser = await User.withScope(["asCurrentUser"]).findOne({
       where: { auth0Subject: email },
-      include: this.include,
     })
     if (!isNil(firstTimeUser) && !isNil(firstTimeUser.deactivatedAt)) {
       throw new Error("User is deactivated.")
@@ -58,8 +52,8 @@ export class EnsureFromAuth0TokenService extends BaseService {
       systemUser,
       { syncWithDirectory: true }
     )
-    return newUser.reload({
-      include: this.include,
+    return User.withScope(["asCurrentUser"]).findByPk(newUser.id, {
+      rejectOnEmpty: true,
     })
   }
 }

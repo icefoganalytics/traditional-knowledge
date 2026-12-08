@@ -25,6 +25,7 @@ export class InformationSharingAgreementsController extends BaseController<Infor
         order,
         limit: this.pagination.limit,
         offset: this.pagination.offset,
+        include: ["externalGroup", "internalGroup"],
       })
       const serializedInformationSharingAgreements = IndexSerializer.perform(
         informationSharingAgreements,

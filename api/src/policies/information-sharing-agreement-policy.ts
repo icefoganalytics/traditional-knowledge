@@ -1,11 +1,9 @@
-import { type Attributes, type FindOptions, Op } from "@sequelize/core"
+import { type Attributes, type FindOptions, Op, sql } from "@sequelize/core"
 
 import { type Path } from "@/utils/deep-pick"
 
-import Queries from "@/queries"
-
 import { InformationSharingAgreement, User } from "@/models"
-import { BasePolicy, PolicyFactory } from "@/policies/base-policy"
+import { ALL_RECORDS_SCOPE, BasePolicy, PolicyFactory } from "@/policies/base-policy"
 import {
   DraftStatePolicy,
   GenericStatePolicy,
@@ -42,17 +40,32 @@ export class InformationSharingAgreementPolicy extends PolicyFactory(Information
   }
 
   static policyScope(user: User): FindOptions<Attributes<InformationSharingAgreement>> {
+    if (user.isSystemAdmin) {
+      return ALL_RECORDS_SCOPE
+    }
+
     if (user.isExternal) {
-      const accessibleIdsQueryForExternalUser =
-        Queries.InformationSharingAgreements.buildAccessibleInformationSharingAgreementIdsForExternalUserQuery()
+      // An agreement belongs to the First Nation of its external contact. Deleted users
+      // still count, so the agreement stays with its First Nation. Values are
+      // interpolated, not replaced, so the scope can be spread into an include. See TK-24.
+      const firstNationUserIds = sql`
+        (
+          SELECT
+            users.id
+          FROM
+            users
+          WHERE
+            users.external_organization_id = ${user.externalOrganizationId}
+        )
+      `
       return {
         where: {
-          id: {
-            [Op.in]: accessibleIdsQueryForExternalUser,
+          status: {
+            [Op.ne]: InformationSharingAgreement.Status.DRAFT,
           },
-        },
-        replacements: {
-          userId: user.id,
+          externalGroupContactId: {
+            [Op.in]: firstNationUserIds,
+          },
         },
       }
     }

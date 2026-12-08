@@ -8,6 +8,7 @@
           density="compact"
         />
         <v-btn
+          v-if="canCreateInformationSharingAgreements"
           class="text-none"
           color="primary"
           :to="{
@@ -29,9 +30,12 @@ import { computed, ref } from "vue"
 import { isEmpty, isNil } from "lodash"
 
 import useBreadcrumbs from "@/use/use-breadcrumbs"
+import useCurrentUser from "@/use/use-current-user"
 
 import FilterSearchDebouncedTextField from "@/components/common/tables/FilterSearchDebouncedTextField.vue"
 import InformationSharingAgreementsEditDataTableServer from "@/components/information-sharing-agreements/InformationSharingAgreementsEditDataTableServer.vue"
+
+const { canCreateInformationSharingAgreements } = useCurrentUser<true>()
 
 const search = ref("")
 

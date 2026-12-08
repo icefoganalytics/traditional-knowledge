@@ -46,6 +46,7 @@ export type User = {
   emailNotificationsEnabled: boolean
   createdAt: string
   updatedAt: string
+  deletedAt: string | null
 }
 
 /** Keep in sync with api/src/serializers/users/index-serializer.ts */
@@ -110,6 +111,7 @@ export type UserAsShow = Pick<
   | "creatorId"
   | "createdAt"
   | "updatedAt"
+  | "deletedAt"
 > & {
   isActive: boolean
 } & {

@@ -38,7 +38,9 @@ export class UsersController extends BaseController<User> {
 
   async show() {
     try {
-      const user = await this.loadUser()
+      // Agreements and other records keep pointing at a user after the user is deleted,
+      // so show must still resolve deleted users or those references 404. See TK-89.
+      const user = await this.loadUser({ paranoid: false })
       if (isNil(user)) {
         return this.response.status(404).json({
           message: "User not found",
@@ -151,8 +153,9 @@ export class UsersController extends BaseController<User> {
     }
   }
 
-  private async loadUser() {
+  private async loadUser({ paranoid = true }: { paranoid?: boolean } = {}) {
     return User.findByPk(this.params.id, {
+      paranoid,
       include: [
         "adminGroups",
         "adminInformationSharingAgreementAccessGrants",

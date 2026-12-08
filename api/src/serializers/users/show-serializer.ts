@@ -35,6 +35,7 @@ export type UserAsShow = Pick<
   | "creatorId"
   | "createdAt"
   | "updatedAt"
+  | "deletedAt"
 > & {
   isActive: boolean
 } & {
@@ -94,6 +95,7 @@ export class ShowSerializer extends BaseSerializer<User> {
         "creatorId",
         "createdAt",
         "updatedAt",
+        "deletedAt",
       ]),
       isActive,
       adminGroups: serializedAdminGroups,

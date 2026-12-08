@@ -186,5 +186,32 @@ describe("api/src/controllers/users-controller.ts", () => {
         expect(matching).toHaveLength(1)
       })
     })
+
+    describe("#show", () => {
+      test("when the user was deleted, still responds with the user so references to them render", async () => {
+        // Arrange
+        const actor = await userFactory.create({ roles: [User.Roles.USER], isExternal: false })
+        mockCurrentUser(actor)
+        const externalOrganization = await externalOrganizationFactory.create()
+        const deletedUser = await userFactory.create({
+          isExternal: true,
+          externalOrganizationId: externalOrganization.id,
+        })
+        await deletedUser.destroy()
+
+        // Act
+        const response = await request().get(`/api/users/${deletedUser.id}`)
+
+        // Assert
+        expect(response.status).toBe(200)
+        expect(response.body.user).toEqual(
+          expect.objectContaining({
+            id: deletedUser.id,
+            email: deletedUser.email,
+            deletedAt: expect.any(String),
+          })
+        )
+      })
+    })
   })
 })

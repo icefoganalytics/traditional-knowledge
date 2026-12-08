@@ -33,8 +33,8 @@ export function mockCurrentUser(newCurrentUser: User) {
   const mockedEnsureAndAuthorizeCurrentUser = vi.mocked(ensureAndAuthorizeCurrentUser)
   mockedEnsureAndAuthorizeCurrentUser.mockImplementation(
     async (req: AuthorizationRequest, _res: Response, next: NextFunction) => {
-      const currentUser = await User.findByPk(newCurrentUser.id, {
-        include: ["adminGroups", "adminInformationSharingAgreementAccessGrants"],
+      // Load exactly as production does, so controller tests see what policies see.
+      const currentUser = await User.withScope(["asCurrentUser"]).findByPk(newCurrentUser.id, {
         rejectOnEmpty: true,
       })
 

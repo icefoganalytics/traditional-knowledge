@@ -49,22 +49,23 @@ describe("api/src/policies/users-policy.ts", () => {
           expect(new UsersPolicy(actor, target).create()).toBe(canManageExternal)
         })
 
-        test(`#destroy returns ${canManageInternal} for an internal target`, async () => {
+        // Only System Admins delete users from the app entirely. See TK-24.
+        test(`#destroy returns ${role === User.Roles.SYSTEM_ADMIN} for an internal target`, async () => {
           // Arrange
           const actor = await buildInternalUser([role])
           const target = await buildInternalUser([User.Roles.USER])
 
           // Act, Assert
-          expect(new UsersPolicy(actor, target).destroy()).toBe(canManageInternal)
+          expect(new UsersPolicy(actor, target).destroy()).toBe(role === User.Roles.SYSTEM_ADMIN)
         })
 
-        test(`#destroy returns ${canManageExternal} for an external target`, async () => {
+        test(`#destroy returns ${role === User.Roles.SYSTEM_ADMIN} for an external target`, async () => {
           // Arrange
           const actor = await buildInternalUser([role])
           const target = await buildExternalTarget()
 
           // Act, Assert
-          expect(new UsersPolicy(actor, target).destroy()).toBe(canManageExternal)
+          expect(new UsersPolicy(actor, target).destroy()).toBe(role === User.Roles.SYSTEM_ADMIN)
         })
 
         test(`#permittedAttributes ${canManageInternal ? "includes" : "excludes"} roles for an internal target`, async () => {

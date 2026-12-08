@@ -19,8 +19,9 @@ export class UsersPolicy extends PolicyFactory(User) {
     return this.user.canManageUser(this.record)
   }
 
+  /** Removing a user from the app entirely is for System Admins only. See TK-24. */
   destroy(): boolean {
-    return this.user.canManageUser(this.record)
+    return this.user.isSystemAdmin
   }
 
   permittedAttributes(): Path[] {

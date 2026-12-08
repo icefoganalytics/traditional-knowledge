@@ -3,6 +3,7 @@ import { authGuard } from "@auth0/auth0-vue"
 
 import { APPLICATION_NAME } from "@/config"
 import routes from "@/routes"
+import useCurrentUser from "@/use/use-current-user"
 
 const router = createRouter({
   history: createWebHistory(),
@@ -15,9 +16,17 @@ router.beforeEach(async (to) => {
   if (to.meta.requiresAuth === false) return true
 
   const isAuthenticated = await authGuard(to)
-  if (isAuthenticated) return true
+  if (!isAuthenticated) return false
 
-  return false
+  if (to.meta.requiresSystemAdmin !== true) return true
+
+  // System configuration pages (Retentions, Categories, Yukon First Nations) are for
+  // System Admins only, even by direct URL. See TK-24.
+  const { isCached, isSystemAdmin, fetch } = useCurrentUser()
+  if (!isCached.value) await fetch()
+  if (isSystemAdmin.value === true) return true
+
+  return { name: "ForbiddenPage" }
 })
 
 router.onError((error, to) => {

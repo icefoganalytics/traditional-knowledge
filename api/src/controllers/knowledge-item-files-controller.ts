@@ -3,11 +3,39 @@ import { isEmpty, isNil } from "lodash"
 import logger from "@/utils/logger"
 import { KnowledgeItem, KnowledgeItemAudit, KnowledgeItemFile } from "@/models"
 import { BlobStorageIntegration } from "@/integrations"
-import { KnowledgeItemsPolicy } from "@/policies"
+import { KnowledgeItemFilePolicy } from "@/policies"
 import { KnowledgeItemFiles } from "@/services"
 import BaseController from "@/controllers/base-controller"
 
 export class KnowledgeItemFilesController extends BaseController<KnowledgeItem> {
+  async index() {
+    try {
+      const knowledgeItem = await this.loadKnowledgeItem()
+      if (isNil(knowledgeItem)) {
+        return this.response.status(404).json({
+          message: "Knowledge item not found",
+        })
+      }
+
+      const policy = this.buildPolicy(knowledgeItem)
+      if (!policy.show()) {
+        return this.response.status(403).json({
+          message: "You are not authorized to view this item's attachments",
+        })
+      }
+
+      return this.response.json({
+        knowledgeItemFiles: knowledgeItem.files,
+        policy,
+      })
+    } catch (error) {
+      logger.error(`Error fetching attachments: ${error}`, { error })
+      return this.response.status(400).json({
+        message: `Error fetching attachments: ${error}`,
+      })
+    }
+  }
+
   async create() {
     try {
       const knowledgeItem = await this.loadKnowledgeItem()
@@ -18,7 +46,7 @@ export class KnowledgeItemFilesController extends BaseController<KnowledgeItem> 
       }
 
       const policy = this.buildPolicy(knowledgeItem)
-      if (!policy.update()) {
+      if (!policy.create()) {
         return this.response.status(403).json({
           message: "You are not authorized to attach files to this item",
         })
@@ -73,7 +101,7 @@ export class KnowledgeItemFilesController extends BaseController<KnowledgeItem> 
       const policy = this.buildPolicy(knowledgeItem)
       if (!policy.show()) {
         return this.response.status(403).json({
-          message: "You are not authorized to view this item",
+          message: "You are not authorized to view this item's attachments",
         })
       }
 
@@ -139,8 +167,11 @@ export class KnowledgeItemFilesController extends BaseController<KnowledgeItem> 
     return item
   }
 
-  private buildPolicy(knowledgeItem: KnowledgeItem = KnowledgeItem.build()) {
-    return new KnowledgeItemsPolicy(this.currentUser, knowledgeItem)
+  /** Attachment access is decided per Knowledge Item, so one policy covers all its files. */
+  private buildPolicy(knowledgeItem: KnowledgeItem) {
+    const knowledgeItemFile = KnowledgeItemFile.build()
+    knowledgeItemFile.knowledgeItem = knowledgeItem
+    return new KnowledgeItemFilePolicy(this.currentUser, knowledgeItemFile)
   }
 }
 

@@ -1,6 +1,7 @@
 export { type BaseScopeOptions } from "./base-policy"
 
 export { KnowledgeItemAuditsPolicy } from "./knowledge-item-audits-policy"
+export { KnowledgeItemFilePolicy } from "./knowledge-item-file-policy"
 export { KnowledgeItemsPolicy } from "./knowledge-items-policy"
 export { AttachmentPolicy } from "./attachment-policy"
 export { CategoryPolicy } from "./category-policy"

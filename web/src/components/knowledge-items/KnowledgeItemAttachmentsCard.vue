@@ -1,6 +1,6 @@
 <template>
   <v-skeleton-loader
-    v-if="isNil(knowledgeItem)"
+    v-if="isNil(policy)"
     type="card"
   />
   <v-card
@@ -9,11 +9,11 @@
   >
     <template #title>Attachments</template>
     <template
-      v-if="knowledgeItem.files && knowledgeItem.files.length > 0"
+      v-if="!isEmpty(knowledgeItemFiles)"
       #text
     >
       <div
-        v-for="file of knowledgeItem.files"
+        v-for="file of knowledgeItemFiles"
         :key="file.id"
       >
         <KnowledgeItemFileCard
@@ -29,7 +29,7 @@
       No Attachments
     </template>
     <template
-      v-if="policy?.update"
+      v-if="policy.create"
       #actions
     >
       <div class="w-100">
@@ -57,7 +57,7 @@ import { isEmpty, isNil } from "lodash"
 import { ref, toRefs } from "vue"
 
 import knowledgeItemsApi from "@/api/knowledge-items-api"
-import useKnowledgeItem from "@/use/use-knowledge-item"
+import useKnowledgeItemFiles from "@/use/use-knowledge-item-files"
 import useSnack from "@/use/use-snack"
 
 import KnowledgeItemFileCard from "@/components/knowledge-item-files/KnowledgeItemFileCard.vue"
@@ -72,7 +72,8 @@ const emit = defineEmits<{
 }>()
 
 const { knowledgeItemId } = toRefs(props)
-const { knowledgeItem, policy, refresh } = useKnowledgeItem(knowledgeItemId)
+// Any ISA Group member sees attachments; only its Group Admins add them. See TK-24.
+const { knowledgeItemFiles, policy, refresh } = useKnowledgeItemFiles(knowledgeItemId)
 const snack = useSnack()
 
 const filesToUpload = ref<File[]>([])

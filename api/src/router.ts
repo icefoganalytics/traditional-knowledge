@@ -138,6 +138,7 @@ router
 
 router
   .route("/api/knowledge-items/:knowledgeItemId/files")
+  .get(KnowledgeItemFilesController.index)
   .post(KnowledgeItemFilesController.create)
 router
   .route("/api/knowledge-items/:knowledgeItemId/files/:fileId")

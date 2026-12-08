@@ -161,33 +161,39 @@ const routes: RouteRecordRaw[] = [
             path: "retentions",
             name: "administration/RetentionsPage",
             component: () => import("@/pages/administration/RetentionsPage.vue"),
+            meta: { requiresSystemAdmin: true },
           },
           {
             path: "retentions/new",
             name: "administration/RetentionNewPage",
             component: () => import("@/pages/administration/retentions/RetentionNewPage.vue"),
+            meta: { requiresSystemAdmin: true },
           },
           {
             path: "retentions/:retentionId/edit",
             name: "administration/RetentionEditPage",
             component: () => import("@/pages/administration/retentions/RetentionEditPage.vue"),
             props: true,
+            meta: { requiresSystemAdmin: true },
           },
           {
             path: "categories",
             name: "administration/CategoriesPage",
             component: () => import("@/pages/administration/CategoriesPage.vue"),
+            meta: { requiresSystemAdmin: true },
           },
           {
             path: "categories/new",
             name: "administration/CategoryNewPage",
             component: () => import("@/pages/administration/categories/CategoryNewPage.vue"),
+            meta: { requiresSystemAdmin: true },
           },
           {
             path: "categories/:categoryId/edit",
             name: "administration/CategoryEditPage",
             component: () => import("@/pages/administration/categories/CategoryEditPage.vue"),
             props: true,
+            meta: { requiresSystemAdmin: true },
           },
           {
             path: "groups",
@@ -292,12 +298,14 @@ const routes: RouteRecordRaw[] = [
             name: "admin/ExternalOrganizationsPage",
             component: () =>
               import("@/pages/admin/external-organizations/ExternalOrganizationsPage.vue"),
+            meta: { requiresSystemAdmin: true },
           },
           {
             path: "external-organizations/new",
             name: "admin/ExternalOrganizationsNewPage",
             component: () =>
               import("@/pages/admin/external-organizations/ExternalOrganizationsNewPage.vue"),
+            meta: { requiresSystemAdmin: true },
           },
           {
             path: "external-organizations/:externalOrganizationId/edit",
@@ -305,6 +313,7 @@ const routes: RouteRecordRaw[] = [
             component: () =>
               import("@/pages/admin/external-organizations/ExternalOrganizationsEditPage.vue"),
             props: true,
+            meta: { requiresSystemAdmin: true },
           },
           {
             path: "internal-users/:userId/edit",

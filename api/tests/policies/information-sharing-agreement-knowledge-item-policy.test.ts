@@ -2,6 +2,7 @@ import { describe, test, expect } from "vitest"
 
 import { InformationSharingAgreement } from "@/models"
 import {
+  externalOrganizationFactory,
   knowledgeItemFactory,
   groupFactory,
   informationSharingAgreementKnowledgeItemFactory,
@@ -66,6 +67,45 @@ describe("api/src/policies/information-sharing-agreement-knowledge-item-policy.t
         await informationSharingAgreementAccessGrantFactory.create({
           informationSharingAgreementId: informationSharingAgreement.id,
           groupId: internalGroup.id,
+          userId: grantee.id,
+          creatorId: owner.id,
+        })
+
+        // Act
+        const scoped = InformationSharingAgreementKnowledgeItemPolicy.applyScope([], grantee)
+
+        // Assert
+        const results = await scoped.findAll()
+        expect(results).toEqual([expect.objectContaining({ id: link.id })])
+      })
+
+      // The external agreement scope is spread into this include, which used to drop its
+      // query replacements. See TK-24.
+      test("given an external user with an access grant on their First Nation's agreement, returns the link", async () => {
+        // Arrange
+        const externalOrganization = await externalOrganizationFactory.create()
+        const grantee = await userFactory.create({
+          isExternal: true,
+          externalOrganizationId: externalOrganization.id,
+        })
+        const owner = await userFactory.create({ isExternal: false })
+        const externalGroup = await groupFactory.create({ isExternal: true })
+
+        const informationSharingAgreement = await informationSharingAgreementFactory.create({
+          creatorId: owner.id,
+          status: InformationSharingAgreement.Status.SIGNED,
+          externalGroupId: externalGroup.id,
+          externalGroupContactId: grantee.id,
+        })
+        const knowledgeItem = await knowledgeItemFactory.create({ userId: owner.id })
+        const link = await informationSharingAgreementKnowledgeItemFactory.create({
+          informationSharingAgreementId: informationSharingAgreement.id,
+          knowledgeItemId: knowledgeItem.id,
+          creatorId: owner.id,
+        })
+        await informationSharingAgreementAccessGrantFactory.create({
+          informationSharingAgreementId: informationSharingAgreement.id,
+          groupId: externalGroup.id,
           userId: grantee.id,
           creatorId: owner.id,
         })

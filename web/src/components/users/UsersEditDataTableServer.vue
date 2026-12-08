@@ -61,7 +61,7 @@
     <template #item.actions="{ item }">
       <div class="d-flex justify-end align-center">
         <v-btn
-          v-if="canManage(item)"
+          v-if="isSystemAdmin"
           :loading="isDeleting"
           title="Delete"
           icon="mdi-delete"
@@ -175,12 +175,8 @@ const usersQuery = computed(() => ({
 
 const { users, totalCount, isLoading, refresh } = useUsers(usersQuery)
 
-const { canManageInternalUsers, canManageExternalUsers } = useCurrentUser()
-
-// Mirrors User#canManageUser on the back end. See TK-36.
-function canManage(user: UserAsIndex) {
-  return user.isExternal ? canManageExternalUsers.value : canManageInternalUsers.value
-}
+// Mirrors UsersPolicy#destroy: only System Admins delete users. See TK-24.
+const { isSystemAdmin } = useCurrentUser()
 
 const router = useRouter()
 

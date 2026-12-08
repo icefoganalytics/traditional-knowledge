@@ -1,5 +1,3 @@
-import { type GenericFormData } from "axios"
-
 import { Category } from "@/api/categories-api"
 import { type KnowledgeItemFile } from "@/api/knowledge-item-files-api"
 import {
@@ -50,20 +48,6 @@ export type KnowledgeItemAsShow = KnowledgeItem & {
   accessGrants: InformationSharingAgreementAccessGrant[]
 }
 
-export type KnowledgeItemCreate = {
-  title: string
-  description: string | null
-  summary: string | null
-  sharingPurpose: string | null
-  confidentialityReceipt: boolean
-  yukonFirstNations: string[] | null
-  securityLevel: SecurityLevel
-  tags: string[] | null
-
-  files: File[] | null
-  categoryIds: number[] | null
-}
-
 export type KnowledgeItemWhereOptions = WhereOptions<
   KnowledgeItem,
   "id" | "title" | "userId" | "status" | "securityLevel"
@@ -93,14 +77,6 @@ export const knowledgeItemsApi = {
     policy: Policy
   }> {
     const { data } = await http.get(`/api/knowledge-items/${knowledgeItemId}`)
-    return data
-  },
-  async create(attributes: FormData | GenericFormData | Partial<KnowledgeItemCreate>): Promise<{
-    knowledgeItem: KnowledgeItemAsShow
-  }> {
-    const { data } = await http.post("/api/knowledge-items", attributes, {
-      headers: { "Content-Type": "multipart/form-data" },
-    })
     return data
   },
   async update(

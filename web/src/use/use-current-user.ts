@@ -50,12 +50,18 @@ export function useCurrentUser<IsLoaded extends boolean = false>() {
   const canManageInternalUsers = computed(() => isSystemAdmin.value || isAdmin.value)
   const canManageExternalUsers = computed(() => isSystemAdmin.value || isExternalAdmin.value)
 
-  // Mirrors InformationSharingAgreementPolicy#create and KnowledgeItemsPolicy#create.
+  // Mirrors InformationSharingAgreementPolicy#create.
   const canCreateInformationSharingAgreements = computed(
     () => !isNil(state.currentUser) && !isExternal.value
   )
-  const canCreateKnowledgeItems = computed(
-    () => isSystemAdmin.value === true || isInternalGroupAdmin.value
+  // Only an agreement's internal Group Admin may add its Knowledge Items, so only internal
+  // Group Admins get the entry points. Mirrors InformationSharingAgreementKnowledgeItemPolicy#create.
+  const canCreateKnowledgeItems = computed(() => isInternalGroupAdmin.value)
+  const internalAdminGroupIds = computed(
+    () =>
+      state.currentUser?.adminGroups
+        .filter((group) => !group.isExternal)
+        .map((group) => group.id) ?? []
   )
 
   /**
@@ -167,6 +173,7 @@ export function useCurrentUser<IsLoaded extends boolean = false>() {
     canCreateInformationSharingAgreements,
     canCreateKnowledgeItems,
     hasAdminAreaAccess,
+    internalAdminGroupIds,
     isExternal,
     isExternalGroupAdmin,
     isGroupAdmin,

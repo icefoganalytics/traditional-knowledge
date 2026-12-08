@@ -7,35 +7,21 @@ import { PolicyFactory } from "@/policies/base-policy"
 // TODO: consider replacing direct "user" access with access control record
 export class KnowledgeItemsPolicy extends PolicyFactory(KnowledgeItem) {
   /**
-   * Beyond its creator, knowledge is protected by ISA Group membership alone. Not even a
-   * System Admin may open it without an access grant. See TK-24.
+   * Knowledge is protected by ISA Group membership alone: any member may view it and its
+   * attachments, only the ISA Group Admins may add attachments or delete it. Neither its
+   * creator nor a System Admin gets in without an access grant. Creation goes through
+   * InformationSharingAgreementKnowledgeItemPolicy#create. See TK-24.
    */
   show(): boolean {
-    if (this.user.id === this.record.userId) return true
-    if (this.record.hasAccessGrantFor(this.user.id)) return true
-
-    return false
-  }
-
-  create(): boolean {
-    if (this.user.isSystemAdmin) return true
-    if (this.user.isInternalGroupAdmin) return true
-
-    return false
+    return this.record.hasAccessGrantFor(this.user.id)
   }
 
   update(): boolean {
-    if (this.user.id === this.record.userId) return true
-    if (this.record.hasAdminAccessGrantFor(this.user.id)) return true
-
-    return false
+    return this.record.hasAdminAccessGrantFor(this.user.id)
   }
 
   destroy(): boolean {
-    if (this.user.id === this.record.userId) return true
-    if (this.record.hasAdminAccessGrantFor(this.user.id)) return true
-
-    return false
+    return this.record.hasAdminAccessGrantFor(this.user.id)
   }
 
   permittedAttributes(): Path[] {
@@ -84,16 +70,9 @@ export class KnowledgeItemsPolicy extends PolicyFactory(KnowledgeItem) {
     `
     return {
       where: {
-        [Op.or]: [
-          {
-            userId: user.id,
-          },
-          {
-            id: {
-              [Op.in]: accessibleKnowledgeItemIds,
-            },
-          },
-        ],
+        id: {
+          [Op.in]: accessibleKnowledgeItemIds,
+        },
       },
     }
   }

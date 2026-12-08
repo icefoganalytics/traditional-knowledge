@@ -2,8 +2,16 @@ import { isNil } from "lodash"
 
 import logger from "@/utils/logger"
 
-import { KnowledgeItem, InformationSharingAgreement } from "@/models"
-import { KnowledgeItemsPolicy, InformationSharingAgreementPolicy } from "@/policies"
+import {
+  KnowledgeItem,
+  InformationSharingAgreement,
+  InformationSharingAgreementKnowledgeItem,
+} from "@/models"
+import {
+  KnowledgeItemsPolicy,
+  InformationSharingAgreementKnowledgeItemPolicy,
+  InformationSharingAgreementPolicy,
+} from "@/policies"
 import { InformationSharingAgreements } from "@/services"
 import { ShowSerializer } from "@/serializers/knowledge-items"
 import BaseController from "@/controllers/base-controller"
@@ -27,14 +35,15 @@ export class KnowledgeItemsController extends BaseController<KnowledgeItem> {
         })
       }
 
-      const policy = this.buildPolicy()
-      if (!policy.create()) {
+      const linkPolicy = this.buildLinkPolicy(informationSharingAgreement)
+      if (!linkPolicy.create()) {
         return this.response.status(403).json({
           message:
             "You are not authorized to create knowledge items for this information sharing agreement.",
         })
       }
 
+      const policy = this.buildPolicy()
       const permittedAttributes = policy.permitAttributesForCreate(this.request.body)
       const knowledgeItem = await InformationSharingAgreements.KnowledgeItems.CreateService.perform(
         informationSharingAgreement,
@@ -63,6 +72,15 @@ export class KnowledgeItemsController extends BaseController<KnowledgeItem> {
     informationSharingAgreement: InformationSharingAgreement
   ): InformationSharingAgreementPolicy {
     return new InformationSharingAgreementPolicy(this.currentUser, informationSharingAgreement)
+  }
+
+  private buildLinkPolicy(
+    informationSharingAgreement: InformationSharingAgreement
+  ): InformationSharingAgreementKnowledgeItemPolicy {
+    // The Knowledge Item does not exist yet; the policy only reads the agreement.
+    const link = InformationSharingAgreementKnowledgeItem.build()
+    link.informationSharingAgreement = informationSharingAgreement
+    return new InformationSharingAgreementKnowledgeItemPolicy(this.currentUser, link)
   }
 
   private buildPolicy(knowledgeItem: KnowledgeItem = KnowledgeItem.build()): KnowledgeItemsPolicy {

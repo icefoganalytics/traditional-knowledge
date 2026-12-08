@@ -4,7 +4,7 @@ import logger from "@/utils/logger"
 
 import { KnowledgeItem, KnowledgeItemAudit } from "@/models"
 import { KnowledgeItemsPolicy } from "@/policies"
-import { CreateService, DestroyService } from "@/services/knowledge-items"
+import { DestroyService } from "@/services/knowledge-items"
 import { IndexSerializer, ShowSerializer } from "@/serializers/knowledge-items"
 import BaseController from "@/controllers/base-controller"
 
@@ -70,46 +70,6 @@ export class KnowledgeItemsController extends BaseController<KnowledgeItem> {
       logger.error(`Error fetching item: ${error}`, { error })
       return this.response.status(400).json({
         message: `Error fetching item: ${error}`,
-      })
-    }
-  }
-
-  async create() {
-    try {
-      const policy = this.buildPolicy()
-      if (!policy.create()) {
-        return this.response.status(403).json({
-          message: "You are not authorized to create items",
-        })
-      }
-
-      const permittedAttributes = policy.permitAttributesForCreate(this.request.body)
-      const knowledgeItem = await CreateService.perform(
-        {
-          ...permittedAttributes,
-          files: this.request.body.files,
-          categoryIds: this.request.body.categoryIds,
-        },
-        this.currentUser
-      )
-
-      // TODO: move to /services/knowledge-items/create-service.ts
-      await KnowledgeItemAudit.create({
-        knowledgeItemId: knowledgeItem.id,
-        action: "Created",
-        userId: this.currentUser.id,
-        description: `${this.currentUser.displayName} created item`,
-      })
-
-      const serializedKnowledgeItem = ShowSerializer.perform(knowledgeItem)
-
-      return this.response.status(201).json({
-        knowledgeItem: serializedKnowledgeItem,
-      })
-    } catch (error) {
-      logger.error(`Error creating knowledge item: ${error}`, { error })
-      return this.response.status(422).json({
-        message: `Error creating knowledge item: ${error}`,
       })
     }
   }

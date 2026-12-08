@@ -164,6 +164,43 @@ describe("api/src/policies/users-policy.ts", () => {
         expect(ids).not.toContain(otherOrganizationUser.id)
       })
 
+      test("when actor is a First Nation External Admin, includes their own First Nation's deactivated users only", async () => {
+        // Arrange
+        const ownOrganization = await externalOrganizationFactory.create()
+        const otherOrganization = await externalOrganizationFactory.create()
+        const actor = await userFactory.create({
+          roles: [User.Roles.EXTERNAL_ADMIN],
+          isExternal: true,
+          externalOrganizationId: ownOrganization.id,
+        })
+        const deactivatedAttributes = {
+          isExternal: true,
+          deactivatedAt: new Date(),
+          deactivationReason: "Left the organization",
+        }
+        const deactivatedPeer = await userFactory.create({
+          ...deactivatedAttributes,
+          externalOrganizationId: ownOrganization.id,
+        })
+        const otherOrganizationUser = await userFactory.create({
+          isExternal: true,
+          externalOrganizationId: otherOrganization.id,
+        })
+        const deactivatedInternalUser = await userFactory.create({
+          ...deactivatedAttributes,
+          isExternal: false,
+        })
+
+        // Act
+        const scoped = UsersPolicy.applyScope([], actor)
+
+        // Assert
+        const ids = (await scoped.findAll()).map((user) => user.id)
+        expect(ids).toContain(deactivatedPeer.id)
+        expect(ids).not.toContain(otherOrganizationUser.id)
+        expect(ids).not.toContain(deactivatedInternalUser.id)
+      })
+
       test("when actor is a system admin, returns deactivated users too", async () => {
         // Arrange
         const actor = await buildInternalUser([User.Roles.SYSTEM_ADMIN])

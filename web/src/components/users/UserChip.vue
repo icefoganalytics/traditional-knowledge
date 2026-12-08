@@ -134,11 +134,17 @@ const props = withDefaults(
 const { userId } = toRefs(props)
 const { user, isLoading } = useUser(userId)
 
-const { currentUser, canManageInternalUsers, canManageExternalUsers } = useCurrentUser<true>()
+const { currentUser, isSystemAdmin, canManageInternalUsers, canManageExternalUsers } =
+  useCurrentUser<true>()
 
-// Mirrors User#canManageUser on the back end. See TK-36.
-function canManage(target: { isExternal: boolean }) {
-  return target.isExternal ? canManageExternalUsers.value : canManageInternalUsers.value
+// Mirrors User#canManageUser on the back end. See TK-24 and TK-36.
+function canManage(target: { isExternal: boolean; externalOrganizationId: number | null }) {
+  if (!target.isExternal) return canManageInternalUsers.value
+  if (!canManageExternalUsers.value) return false
+  if (isSystemAdmin.value === true || !currentUser.value.isExternal) return true
+
+  const { externalOrganizationId } = currentUser.value
+  return !isNil(externalOrganizationId) && target.externalOrganizationId === externalOrganizationId
 }
 
 const userTitle = computed(() => {

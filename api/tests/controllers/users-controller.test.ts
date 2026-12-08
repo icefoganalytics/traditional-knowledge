@@ -112,6 +112,63 @@ describe("api/src/controllers/users-controller.ts", () => {
         }
       )
 
+      // QA (TK-36): a First Nation External Admin could not add anyone. They add their
+      // own First Nation's people only. See TK-24.
+      describe("when actor is a First Nation user with the External Admin role", () => {
+        let ownOrganizationId: number
+
+        beforeEach(async () => {
+          const ownOrganization = await externalOrganizationFactory.create()
+          ownOrganizationId = ownOrganization.id
+          const actor = await userFactory.create({
+            roles: [User.Roles.EXTERNAL_ADMIN],
+            isExternal: true,
+            externalOrganizationId: ownOrganizationId,
+          })
+          mockCurrentUser(actor)
+        })
+
+        test("creating an external user in their own First Nation responds 201", async () => {
+          // Act
+          const response = await request()
+            .post("/api/users")
+            .send({
+              ...(await buildExternalUserPayload()),
+              externalOrganizationId: ownOrganizationId,
+            })
+
+          // Assert
+          expect(response.status).toBe(201)
+          expect(response.body.user).toEqual(
+            expect.objectContaining({
+              isExternal: true,
+              externalOrganizationId: ownOrganizationId,
+            })
+          )
+        })
+
+        test("creating an external user in another First Nation responds 403", async () => {
+          // Arrange
+          const payload = await buildExternalUserPayload()
+
+          // Act
+          const response = await request().post("/api/users").send(payload)
+
+          // Assert
+          expect(response.status).toBe(403)
+          const createdUsers = await User.findAll({ where: { email: payload.email } })
+          expect(createdUsers).toHaveLength(0)
+        })
+
+        test("creating an internal user responds 403", async () => {
+          // Act
+          const response = await request().post("/api/users").send(buildInternalUserPayload())
+
+          // Assert
+          expect(response.status).toBe(403)
+        })
+      })
+
       test("when actor is an admin and attempts to grant system admin, rejects the request", async () => {
         // Arrange
         await buildInternalActor([User.Roles.ADMIN])

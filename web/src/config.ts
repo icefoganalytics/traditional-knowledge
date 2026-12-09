@@ -3,8 +3,7 @@ import { stripTrailingSlash } from "@/utils/strip-trailing-slash"
 export const ENVIRONMENT = import.meta.env.MODE
 const DEVELOPMENT_API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3000"
 
-/** Matomo tracking is disabled unless the host is configured for the environment. */
-const MATOMO_HOST = import.meta.env.VITE_MATOMO_HOST || "https://analytics.gov.yk.ca"
+const MATOMO_HOST = "https://analytics.gov.yk.ca"
 const MATOMO_SITE_ID = 115
 
 const prodConfig = {
@@ -33,7 +32,7 @@ const devConfig = {
   audience: "testing",
   apiBaseUrl: DEVELOPMENT_API_BASE_URL,
   applicationName: "TK Vault",
-  matomoHost: MATOMO_HOST,
+  matomoHost: "",
   matomoSiteId: MATOMO_SITE_ID,
 }
 
@@ -43,7 +42,7 @@ const localProductionConfig = {
   audience: "generic-production",
   apiBaseUrl: "http://localhost:8080",
   applicationName: "TK Vault",
-  matomoHost: MATOMO_HOST,
+  matomoHost: "",
   matomoSiteId: MATOMO_SITE_ID,
 }
 
@@ -71,7 +70,7 @@ export const AUTH0_DOMAIN = stripTrailingSlash(config.domain)
 export const AUTH0_AUDIENCE = config.audience
 export const AUTH0_CLIENT_ID = config.clientId
 
-export const MATOMO_TRACKER_HOST = stripTrailingSlash(config.matomoHost)
+export const MATOMO_TRACKER_HOST = config.matomoHost
 export const MATOMO_TRACKER_SITE_ID = config.matomoSiteId
 
 export const MAXIMUM_UPLOAD_FILE_SIZE_LABEL = "50 MB"

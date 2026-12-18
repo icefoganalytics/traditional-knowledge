@@ -6,11 +6,11 @@ import { InformationSharingAgreement } from "@/models"
 import BaseService from "@/services/base-service"
 import { Notifications } from "@/services"
 
-/** How many days before expiry each reminder goes out. */
-export const REMINDER_DAYS_BEFORE_EXPIRY = [30, 7, 0]
+/** How many days before expiry each reminder goes out. See TK-74. */
+export const REMINDER_DAYS_BEFORE_EXPIRY = [60, 30]
 
 /**
- * Warns the people named on an agreement that it is about to expire, since expiry
+ * Warns an agreement's designated contacts that it is about to expire, since expiry
  * permanently removes the Traditional Knowledge from the Vault.
  *
  * Runs daily. Each reminder is recorded against the agreement so re-running the job,
@@ -42,10 +42,11 @@ export class NotifyOfUpcomingExpiryService extends BaseService {
             },
           },
           include: [
-            "creator",
-            "externalGroupContact",
+            {
+              association: "externalGroupContact",
+              include: ["externalOrganization"],
+            },
             "internalGroupContact",
-            "internalGroupSecondaryContact",
           ],
         },
         async (informationSharingAgreement) => {

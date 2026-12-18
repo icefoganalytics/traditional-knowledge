@@ -1,6 +1,10 @@
 import { isEmpty, isNil } from "lodash"
+import { DateTime } from "luxon"
 
-import { NotifyOfUpcomingExpiryMailer } from "@/mailers/information-sharing-agreements"
+import {
+  NotifyOfUpcomingExpiryMailer,
+  type UpcomingExpiryMailerAttributes,
+} from "@/mailers/information-sharing-agreements"
 import { InformationSharingAgreement, Notification, User } from "@/models"
 import { Notifications } from "@/services"
 import BaseNotificationService, {
@@ -8,11 +12,12 @@ import BaseNotificationService, {
 } from "@/services/notifications/base-notification-service"
 
 /**
- * Warns the people named on an agreement, plus system admins, that it is about to expire.
+ * Reminds an agreement's designated contacts — the Yukon First Nation or Indigenous
+ * Government contact and the YG contact — that it is about to expire. See TK-74.
  *
- * Expects creator and contact associations to be preloaded. Each reminder is recorded
- * as an in-app notification keyed by `sourceKey`, so recipients who already have this
- * reminder are skipped on both channels. See TK-6.
+ * Expects externalGroupContact (with externalOrganization) and internalGroupContact to be
+ * preloaded. Each reminder is recorded as an in-app notification keyed by `sourceKey`, so
+ * recipients who already have this reminder are skipped on both channels. See TK-6.
  */
 export class UpcomingExpiryService extends BaseNotificationService {
   constructor(
@@ -24,18 +29,33 @@ export class UpcomingExpiryService extends BaseNotificationService {
   }
 
   async perform(): Promise<Notification[]> {
-    const recipients = await this.buildRecipients()
+    const { endDate } = this.informationSharingAgreement
+    if (isNil(endDate)) {
+      throw new Error("Expected information sharing agreement to have an end date")
+    }
+
+    const recipients = this.buildRecipients()
     const pendingRecipients = await this.rejectAlreadyNotified(recipients)
     const { usersWithInAppNotificationsEnabled, usersWithEmailNotificationsEnabled } =
       this.buildUsersWithNotificationsEnabled(pendingRecipients)
 
-    const notifications = await this.createInAppNotifications(usersWithInAppNotificationsEnabled)
+    const { id, title } = this.informationSharingAgreement
+    const attributes: UpcomingExpiryMailerAttributes = {
+      title: `${this.daysBeforeExpiry}-Day Reminder: #ISA-${id}: ${title} - Upcoming Expiry - Review Required`,
+      expiresOn: DateTime.fromJSDate(endDate, { zone: "utc" }).toFormat("MMMM d, yyyy"),
+    }
+
+    const notifications = await this.createInAppNotifications(
+      usersWithInAppNotificationsEnabled,
+      attributes
+    )
 
     if (!isEmpty(usersWithEmailNotificationsEnabled)) {
       await NotifyOfUpcomingExpiryMailer.perform(
         this.informationSharingAgreement,
         usersWithEmailNotificationsEnabled,
-        this.daysBeforeExpiry
+        this.daysBeforeExpiry,
+        attributes
       )
     }
 
@@ -46,17 +66,13 @@ export class UpcomingExpiryService extends BaseNotificationService {
     return `expiry-${this.daysBeforeExpiry}`
   }
 
-  private async buildRecipients(): Promise<User[]> {
-    const systemAdmins = await User.withScope("isSystemAdmin").findAll()
-
-    const named = [
-      this.informationSharingAgreement.creator,
+  private buildRecipients(): User[] {
+    const designatedContacts = [
       this.informationSharingAgreement.externalGroupContact,
       this.informationSharingAgreement.internalGroupContact,
-      this.informationSharingAgreement.internalGroupSecondaryContact,
     ].filter((recipient): recipient is User => !isNil(recipient))
 
-    return this.buildEligibleRecipients([...named, ...systemAdmins])
+    return this.buildEligibleRecipients(designatedContacts)
   }
 
   private async rejectAlreadyNotified(recipients: User[]): Promise<User[]> {
@@ -78,16 +94,13 @@ export class UpcomingExpiryService extends BaseNotificationService {
     return pendingRecipients
   }
 
-  private async createInAppNotifications(users: User[]): Promise<Notification[]> {
-    const { id, title: agreementTitle } = this.informationSharingAgreement
-    const title = Notification.sanitizeAttribute(
-      "title",
-      `Agreement Expiring: #ISA-${id} - ${agreementTitle}`
-    )
-    const subtitle =
-      this.daysBeforeExpiry === 0
-        ? "This agreement expires today. Its Traditional Knowledge will be permanently removed."
-        : `This agreement expires in ${this.daysBeforeExpiry} days. Its Traditional Knowledge will then be permanently removed.`
+  private async createInAppNotifications(
+    users: User[],
+    attributes: UpcomingExpiryMailerAttributes
+  ): Promise<Notification[]> {
+    const { id } = this.informationSharingAgreement
+    const title = Notification.sanitizeAttribute("title", attributes.title)
+    const subtitle = `Expires in ${this.daysBeforeExpiry} days, on ${attributes.expiresOn}. Its Traditional Knowledge will then be removed from the Vault.`
 
     const notifications: Notification[] = []
     for (const user of users) {

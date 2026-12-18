@@ -1,6 +1,13 @@
 export { CreateService } from "./create-service"
 
-export * as Groups from "./groups"
-export * as InformationSharingAgreements from "./information-sharing-agreements"
-export * as Users from "./users"
+// Special services
+export {
+  type NotificationDeliveryOptions,
+  BaseNotificationService,
+} from "./base-notification-service"
+
+// Bundled exports
 export * as Attachments from "./attachments"
+export * as InformationSharingAgreements from "./information-sharing-agreements"
+export * as UserGroups from "./user-groups"
+export * as Users from "./users"

@@ -1,4 +1,1 @@
-export {
-  NotifyOfDestroyedAttachmentService,
-  type DestroyedAttachmentDetails,
-} from "./notify-of-destroyed-attachment-service"
+export { DestroyedService, type DestroyedAttachmentDetails } from "./destroyed-service"

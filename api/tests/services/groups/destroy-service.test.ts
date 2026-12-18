@@ -4,32 +4,11 @@ import { groupFactory, userFactory, userGroupFactory } from "@/tests/factories"
 
 import DestroyService from "@/services/groups/destroy-service"
 
-vi.mock("@/mailers/groups/notify-user-of-removal-mailer", () => {
-  const NotifyUserOfRemovalMailerMock = { perform: vi.fn() }
+vi.mock("@/services/notifications/user-groups/removed-service", () => {
+  const RemovedServiceMock = { perform: vi.fn() }
   return {
-    NotifyUserOfRemovalMailer: NotifyUserOfRemovalMailerMock,
-    default: NotifyUserOfRemovalMailerMock,
-  }
-})
-vi.mock("@/mailers/groups/notify-admins-of-removed-user-mailer", () => {
-  const NotifyAdminsOfRemovedUserMailerMock = { perform: vi.fn() }
-  return {
-    NotifyAdminsOfRemovedUserMailer: NotifyAdminsOfRemovedUserMailerMock,
-    default: NotifyAdminsOfRemovedUserMailerMock,
-  }
-})
-vi.mock("@/services/notifications/groups/notify-user-of-removal-service", () => {
-  const NotifyUserOfRemovalServiceMock = { perform: vi.fn() }
-  return {
-    NotifyUserOfRemovalService: NotifyUserOfRemovalServiceMock,
-    default: NotifyUserOfRemovalServiceMock,
-  }
-})
-vi.mock("@/services/notifications/groups/notify-admins-of-removed-user-service", () => {
-  const NotifyAdminsOfRemovedUserServiceMock = { perform: vi.fn() }
-  return {
-    NotifyAdminsOfRemovedUserService: NotifyAdminsOfRemovedUserServiceMock,
-    default: NotifyAdminsOfRemovedUserServiceMock,
+    RemovedService: RemovedServiceMock,
+    default: RemovedServiceMock,
   }
 })
 

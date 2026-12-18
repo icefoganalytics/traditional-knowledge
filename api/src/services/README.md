@@ -4,6 +4,8 @@ Business logic lives here. → **Copy-paste template:** [`agents/templates/backe
 
 For complete feature scaffolding: [`agents/workflows/create-admin-ui.md`](../../../agents/workflows/create-admin-ui.md)
 
+Notifications (in-app + email per business event): [`notifications/README.md`](notifications/README.md)
+
 ## Conventions
 
 - Extend `BaseService`.

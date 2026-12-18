@@ -2,7 +2,7 @@ import logger from "@/utils/logger"
 import db, { Attachment, User } from "@/models"
 import BaseService from "@/services/base-service"
 import { Notifications } from "@/services"
-import { Attachments as AttachmentMailers } from "@/mailers"
+import { type DestroyedAttachmentDetails } from "@/services/notifications/attachments"
 
 export class DestroyService extends BaseService {
   constructor(
@@ -25,19 +25,9 @@ export class DestroyService extends BaseService {
   }
 
   /** A failed notification must not undo a completed deletion. */
-  private async safeAttemptNotify(details: {
-    id: number
-    name: string
-    targetId: number
-    targetType: string
-    associationName: string
-  }): Promise<void> {
+  private async safeAttemptNotify(details: DestroyedAttachmentDetails): Promise<void> {
     try {
-      await Notifications.Attachments.NotifyOfDestroyedAttachmentService.perform(
-        details,
-        this.currentUser
-      )
-      await AttachmentMailers.NotifyOfDestroyedAttachmentMailer.perform(details, this.currentUser)
+      await Notifications.Attachments.DestroyedService.perform(details, this.currentUser)
     } catch (error) {
       logger.error(`Failed to notify of destroyed attachment ${details.id}: ${error}`, { error })
     }

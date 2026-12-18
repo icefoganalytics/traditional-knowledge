@@ -1,9 +1,15 @@
-The Information Sharing Agreement {{ identifier }} - "{{ title }}" - expires on {{ endDate }}.
+Hello,
 
-On expiry, all previous authorisations and access are void and the Traditional Knowledge shared
-under this agreement is permanently removed from the Vault. This action cannot be reversed. If an
-amendment or extension is required, please arrange it before the expiration date.
+This is a reminder that ISA: {{ identifier }}: {{ title }} between {{ firstNationName }} and {{ departmentName }} will expire in {{ daysBeforeExpiry }} days, on {{ expiresOn }}.
 
-View the agreement: {{ FRONTEND_URL }}/information-sharing-agreements/{{ informationSharingAgreementId }}
+In accordance with the ISA, any Traditional Knowledge (TK) shared under its authority will be removed from the Vault upon expiry of the ISA.
 
-If you no longer wish to receive these notifications, you can disable them in your profile settings.
+The ISA document itself will remain on file as part of the parties' records; however, it will become inactive and cease to have any effect after the expiry date.
+
+Time sensitive action: If {{ firstNationName }} is of the view that this TK should remain in the Vault past the expiry date, please contact the designated YG contact listed in the ISA to discuss a potential extension.
+
+If no additional time is needed, no action is required and you may disregard this notice.
+
+This message has been sent to both designated contacts identified in this ISA.
+
+Thank you.

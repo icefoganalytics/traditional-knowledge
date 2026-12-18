@@ -1,6 +1,5 @@
 import { isUndefined } from "lodash"
 
-import { NotifyUserOfRemovalMailer, NotifyAdminsOfRemovedUserMailer } from "@/mailers/groups"
 import db, { UserGroup, User, Group, InformationSharingAgreementAccessGrant } from "@/models"
 import BaseService from "@/services/base-service"
 import { Notifications, InformationSharingAgreementAccessGrants } from "@/services"
@@ -34,23 +33,8 @@ export class DestroyService extends BaseService {
 
       await this.userGroup.destroy()
 
-      await this.notifyUserOfRemoval(user, group)
-      await this.notifyAdminsOfRemoval(user, group)
+      await Notifications.UserGroups.RemovedService.perform(user, group, this.currentUser)
     })
-  }
-
-  private async notifyUserOfRemoval(user: User, group: Group) {
-    await Notifications.Groups.NotifyUserOfRemovalService.perform(user, group, this.currentUser)
-    await NotifyUserOfRemovalMailer.perform(group, user)
-  }
-
-  private async notifyAdminsOfRemoval(user: User, group: Group) {
-    await Notifications.Groups.NotifyAdminsOfRemovedUserService.perform(
-      user,
-      group,
-      this.currentUser
-    )
-    await NotifyAdminsOfRemovedUserMailer.perform(group, user, this.currentUser)
   }
 
   private async removeAccessGrantsForGroupMembership(user: User, group: Group) {

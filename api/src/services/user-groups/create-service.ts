@@ -1,7 +1,6 @@
 import { type Attributes, type WhereOptions } from "@sequelize/core"
 import { isNil } from "lodash"
 
-import Mailers from "@/mailers"
 import db, {
   Group,
   InformationSharingAgreement,
@@ -51,8 +50,7 @@ export class CreateService extends BaseService {
         await this.createAccessGrantsForGroupMembership(userGroup, user, group)
       }
 
-      await this.notifyUserOfMembership(user, group)
-      await this.notifyAdminsOfMembership(user, group)
+      await Notifications.UserGroups.AddedService.perform(user, group, this.currentUser)
 
       return userGroup
     })
@@ -72,16 +70,6 @@ export class CreateService extends BaseService {
       throw new Error(`Group with ID ${groupId} not found`)
     }
     return group
-  }
-
-  private async notifyUserOfMembership(user: User, group: Group) {
-    await Notifications.Groups.NotifyUserOfMembershipService.perform(user, group, this.currentUser)
-    await Mailers.Groups.NotifyUserOfMembershipMailer.perform(group, user)
-  }
-
-  private async notifyAdminsOfMembership(user: User, group: Group) {
-    await Notifications.Groups.NotifyAdminsOfAddedUserService.perform(user, group, this.currentUser)
-    await Mailers.Groups.NotifyAdminsOfAddedUserMailer.perform(group, user, this.currentUser)
   }
 
   private async createAccessGrantsForGroupMembership(

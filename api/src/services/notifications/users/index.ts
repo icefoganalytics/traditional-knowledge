@@ -1,1 +1,1 @@
-export { NotifyAdminsOfCreatedUserService } from "./notify-admins-of-created-user-service"
+export { CreatedService } from "./created-service"

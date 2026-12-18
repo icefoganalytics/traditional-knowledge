@@ -14,60 +14,18 @@ import {
 
 import UpdateService from "@/services/information-sharing-agreements/update-service"
 
-vi.mock("@/mailers/groups/notify-user-of-membership-mailer", () => {
-  const NotifyUserOfMembershipMailerMock = { perform: vi.fn() }
+vi.mock("@/services/notifications/user-groups/added-service", () => {
+  const AddedServiceMock = { perform: vi.fn() }
   return {
-    NotifyUserOfMembershipMailer: NotifyUserOfMembershipMailerMock,
-    default: NotifyUserOfMembershipMailerMock,
+    AddedService: AddedServiceMock,
+    default: AddedServiceMock,
   }
 })
-vi.mock("@/mailers/groups/notify-admins-of-added-user-mailer", () => {
-  const NotifyAdminsOfAddedUserMailerMock = { perform: vi.fn() }
+vi.mock("@/services/notifications/user-groups/removed-service", () => {
+  const RemovedServiceMock = { perform: vi.fn() }
   return {
-    NotifyAdminsOfAddedUserMailer: NotifyAdminsOfAddedUserMailerMock,
-    default: NotifyAdminsOfAddedUserMailerMock,
-  }
-})
-vi.mock("@/mailers/groups/notify-user-of-removal-mailer", () => {
-  const NotifyUserOfRemovalMailerMock = { perform: vi.fn() }
-  return {
-    NotifyUserOfRemovalMailer: NotifyUserOfRemovalMailerMock,
-    default: NotifyUserOfRemovalMailerMock,
-  }
-})
-vi.mock("@/mailers/groups/notify-admins-of-removed-user-mailer", () => {
-  const NotifyAdminsOfRemovedUserMailerMock = { perform: vi.fn() }
-  return {
-    NotifyAdminsOfRemovedUserMailer: NotifyAdminsOfRemovedUserMailerMock,
-    default: NotifyAdminsOfRemovedUserMailerMock,
-  }
-})
-vi.mock("@/services/notifications/groups/notify-user-of-membership-service", () => {
-  const NotifyUserOfMembershipServiceMock = { perform: vi.fn() }
-  return {
-    NotifyUserOfMembershipService: NotifyUserOfMembershipServiceMock,
-    default: NotifyUserOfMembershipServiceMock,
-  }
-})
-vi.mock("@/services/notifications/groups/notify-admins-of-added-user-service", () => {
-  const NotifyAdminsOfAddedUserServiceMock = { perform: vi.fn() }
-  return {
-    NotifyAdminsOfAddedUserService: NotifyAdminsOfAddedUserServiceMock,
-    default: NotifyAdminsOfAddedUserServiceMock,
-  }
-})
-vi.mock("@/services/notifications/groups/notify-user-of-removal-service", () => {
-  const NotifyUserOfRemovalServiceMock = { perform: vi.fn() }
-  return {
-    NotifyUserOfRemovalService: NotifyUserOfRemovalServiceMock,
-    default: NotifyUserOfRemovalServiceMock,
-  }
-})
-vi.mock("@/services/notifications/groups/notify-admins-of-removed-user-service", () => {
-  const NotifyAdminsOfRemovedUserServiceMock = { perform: vi.fn() }
-  return {
-    NotifyAdminsOfRemovedUserService: NotifyAdminsOfRemovedUserServiceMock,
-    default: NotifyAdminsOfRemovedUserServiceMock,
+    RemovedService: RemovedServiceMock,
+    default: RemovedServiceMock,
   }
 })
 

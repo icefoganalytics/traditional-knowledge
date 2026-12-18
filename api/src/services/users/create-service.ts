@@ -5,7 +5,6 @@ import logger from "@/utils/logger"
 import { User } from "@/models"
 import BaseService from "@/services/base-service"
 import { Notifications, Users } from "@/services"
-import { Users as UsersMailers } from "@/mailers"
 
 export type UserCreationAttributes = Partial<CreationAttributes<User>>
 
@@ -75,8 +74,7 @@ export class CreateService extends BaseService {
    */
   private async safeAttemptNotifyAdmins(user: User): Promise<void> {
     try {
-      await Notifications.Users.NotifyAdminsOfCreatedUserService.perform(user, this.currentUser)
-      await UsersMailers.NotifyAdminsOfCreatedUserMailer.perform(user, this.currentUser)
+      await Notifications.Users.CreatedService.perform(user, this.currentUser)
     } catch (error) {
       logger.error(`Failed to notify admins of created user ${user.id}: ${error}`, { error })
     }

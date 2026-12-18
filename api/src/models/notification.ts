@@ -28,6 +28,12 @@ import User from "@/models/user"
 export const TITLE_MAX_LENGTH = 255
 export const SUBTITLE_MAX_LENGTH = 255
 
+/** Delivery channels an event service can send through. */
+export enum NotificationTypes {
+  IN_APP = "in_app",
+  EMAIL = "email",
+}
+
 // Keep in sync with web/src/api/notifications-api.ts
 export enum NotificationSourceTypes {
   SYSTEM = "system",
@@ -44,6 +50,7 @@ export class Notification extends BaseModel<
   static readonly TITLE_MAX_LENGTH = TITLE_MAX_LENGTH
   static readonly SUBTITLE_MAX_LENGTH = SUBTITLE_MAX_LENGTH
   static readonly SourceTypes = NotificationSourceTypes
+  static readonly Types = NotificationTypes
 
   @Attribute(DataTypes.INTEGER)
   @PrimaryKey

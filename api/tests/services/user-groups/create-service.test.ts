@@ -4,32 +4,11 @@ import { groupFactory, informationSharingAgreementFactory, userFactory } from "@
 
 import CreateService from "@/services/user-groups/create-service"
 
-vi.mock("@/mailers/groups/notify-user-of-membership-mailer", () => {
-  const NotifyUserOfMembershipMailerMock = { perform: vi.fn() }
+vi.mock("@/services/notifications/user-groups/added-service", () => {
+  const AddedServiceMock = { perform: vi.fn() }
   return {
-    NotifyUserOfMembershipMailer: NotifyUserOfMembershipMailerMock,
-    default: NotifyUserOfMembershipMailerMock,
-  }
-})
-vi.mock("@/mailers/groups/notify-admins-of-added-user-mailer", () => {
-  const NotifyAdminsOfAddedUserMailerMock = { perform: vi.fn() }
-  return {
-    NotifyAdminsOfAddedUserMailer: NotifyAdminsOfAddedUserMailerMock,
-    default: NotifyAdminsOfAddedUserMailerMock,
-  }
-})
-vi.mock("@/services/notifications/groups/notify-user-of-membership-service", () => {
-  const NotifyUserOfMembershipServiceMock = { perform: vi.fn() }
-  return {
-    NotifyUserOfMembershipService: NotifyUserOfMembershipServiceMock,
-    default: NotifyUserOfMembershipServiceMock,
-  }
-})
-vi.mock("@/services/notifications/groups/notify-admins-of-added-user-service", () => {
-  const NotifyAdminsOfAddedUserServiceMock = { perform: vi.fn() }
-  return {
-    NotifyAdminsOfAddedUserService: NotifyAdminsOfAddedUserServiceMock,
-    default: NotifyAdminsOfAddedUserServiceMock,
+    AddedService: AddedServiceMock,
+    default: AddedServiceMock,
   }
 })
 

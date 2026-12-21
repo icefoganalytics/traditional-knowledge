@@ -73,11 +73,11 @@ export class DestroyService extends BaseService {
     }
   }
 
+  /** The audit trail is kept: deletion removes the files, not the record of what happened. See TK-5. */
   private async removeChildEntities(knowledgeItemId: number): Promise<void> {
     await this.removeInformationSharingAgreementLinks(knowledgeItemId)
     await this.removeCategories(knowledgeItemId)
     await this.removeFiles(knowledgeItemId)
-    await this.removeAuditTrail(knowledgeItemId)
   }
 
   private async removeInformationSharingAgreementLinks(knowledgeItemId: number): Promise<void> {
@@ -107,15 +107,6 @@ export class DestroyService extends BaseService {
         await KnowledgeItemFiles.DestroyService.perform(knowledgeItemFile, this.currentUser)
       }
     )
-  }
-
-  // TODO: Consider if we want to keep the audit trail even after the item is deleted.
-  private async removeAuditTrail(knowledgeItemId: number): Promise<void> {
-    await KnowledgeItemAudit.destroy({
-      where: {
-        knowledgeItemId,
-      },
-    })
   }
 
   private async trackKnowledgeItemDestroyEvent(

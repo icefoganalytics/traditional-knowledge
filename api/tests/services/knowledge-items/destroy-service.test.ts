@@ -1,6 +1,11 @@
 import { type MockInstance } from "vitest"
 
-import { InformationSharingAgreementAccessGrant, KnowledgeItem, Notification } from "@/models"
+import {
+  InformationSharingAgreementAccessGrant,
+  KnowledgeItem,
+  KnowledgeItemAudit,
+  Notification,
+} from "@/models"
 import BaseMailer from "@/mailers/base-mailer"
 import {
   externalOrganizationFactory,
@@ -141,6 +146,31 @@ describe("api/src/services/knowledge-items/destroy-service.ts", () => {
         })
         expect(notifications).toEqual([
           expect.objectContaining({ userId: yukonGovernmentMember.id }),
+        ])
+      })
+
+      // Deletion removes the Traditional Knowledge, not the record of who accessed it. See TK-5.
+      test("keeps the Knowledge Item's audit history and records the deletion", async () => {
+        // Arrange
+        const { knowledgeItem, firstNationAdmin } = await buildSharedKnowledgeItem()
+        await KnowledgeItemAudit.create({
+          knowledgeItemId: knowledgeItem.id,
+          userId: firstNationAdmin.id,
+          action: "Viewed",
+          description: "Viewed the knowledge item",
+        })
+
+        // Act
+        await DestroyService.perform(knowledgeItem, firstNationAdmin)
+
+        // Assert
+        const audits = await KnowledgeItemAudit.findAll({
+          where: { knowledgeItemId: knowledgeItem.id },
+          order: [["id", "ASC"]],
+        })
+        expect(audits).toEqual([
+          expect.objectContaining({ action: "Viewed" }),
+          expect.objectContaining({ action: "Deleted" }),
         ])
       })
     })

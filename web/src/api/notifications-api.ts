@@ -6,7 +6,6 @@ export enum NotificationSourceTypes {
   SYSTEM = "system",
   GROUP = "group",
   USER = "user",
-  ATTACHMENT = "attachment",
   INFORMATION_SHARING_AGREEMENT = "information_sharing_agreement",
   KNOWLEDGE_ITEM = "knowledge_item",
 }

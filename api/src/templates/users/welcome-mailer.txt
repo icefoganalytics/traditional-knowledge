@@ -1,0 +1,22 @@
+Hello {{ firstName }},
+
+Your user account has been successfully added and you can now access the Traditional Knowledge (TK) Vault.
+
+Here are your login details:
+
+Login page: {{ FRONTEND_URL }}
+
+Login credentials:
+YG staff: Your work email address and password.
+First Nation government staff: Your MyYukon email address and password.
+
+Getting started:
+
+- A Yukon First Nation (YFN) or Indigenous government may choose to share Traditional Knowledge (TK) with the Government of Yukon (YG) for the purpose of informing YG's work, actions or decision-making.
+- Any TK that is shared with YG will be held in a secure digital storage location called "The Vault".
+- TK in the Vault is only viewable by those authorized on the corresponding government-to-government Information Sharing Agreement (ISA).
+- An ISA must be put in place before TK is shared with YG. The ISA specifies that the YFN or Indigenous government listed on the ISA remains the rightful owner of the TK, and specifies the terms and conditions under which the TK is being shared with YG (including who can view it and for what purpose, and the length of time it will remain in YG's conditional custody).
+- YFN and Indigenous government staff who have Vault user accounts are able to view, access and monitor all activity in relation to their respective government's ISAs and TK contents in the Vault.
+- All YG Vault users will be able to view all active ISAs but can only view TK contents that they have been authorized by the rightful owner to view.
+
+If you have any questions, please reach out to {{ supportEmail }}.

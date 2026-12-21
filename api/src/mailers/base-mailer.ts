@@ -13,6 +13,7 @@ import {
   MAIL_PORT,
   MAIL_SERVICE,
   MAIL_USER,
+  NODE_ENV,
   TEMPLATE_ROOT_PATH,
   VUESQUE_TEMPLATE_DELIMINATOR_REGEX,
 } from "@/config"
@@ -52,18 +53,24 @@ const authConfigOptions =
         },
       }
     : {}
-export const transporter = nodemailer.createTransport({
-  host: MAIL_HOST,
-  port: MAIL_PORT,
-  // MailDev is a fake service type that means use the local maildev server
-  service: MAIL_SERVICE == "MailDev" ? undefined : MAIL_SERVICE,
-  secure: MAIL_PORT === 465 || MAIL_PORT === 587,
-  ...authConfigOptions,
-  connectionTimeout: 5000,
-  ignoreTLS: false,
-  tls: { rejectUnauthorized: false },
-  pool: true,
-})
+
+// Tests load the development mail settings, which can reach a real mail server; render
+// messages to JSON instead so a test can never email anyone.
+export const transporter =
+  NODE_ENV === "test"
+    ? nodemailer.createTransport({ jsonTransport: true })
+    : nodemailer.createTransport({
+        host: MAIL_HOST,
+        port: MAIL_PORT,
+        // MailDev is a fake service type that means use the local maildev server
+        service: MAIL_SERVICE == "MailDev" ? undefined : MAIL_SERVICE,
+        secure: MAIL_PORT === 465 || MAIL_PORT === 587,
+        ...authConfigOptions,
+        connectionTimeout: 5000,
+        ignoreTLS: false,
+        tls: { rejectUnauthorized: false },
+        pool: true,
+      })
 
 export class BaseMailer {
   protected mailOptions: {

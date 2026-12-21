@@ -15,6 +15,14 @@ async function startScheduler() {
       logger.error(`Failed to notify of upcoming agreement expiry: ${error}`, { error })
     }
   })
+
+  scheduleJob("expireDueInformationSharingAgreements", "0 8 * * *", async () => {
+    try {
+      await InformationSharingAgreements.ExpireDueService.perform()
+    } catch (error) {
+      logger.error(`Failed to expire due agreements: ${error}`, { error })
+    }
+  })
 }
 
 if (require.main === module) {

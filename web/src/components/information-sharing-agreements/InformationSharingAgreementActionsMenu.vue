@@ -7,6 +7,19 @@
     v-else-if="informationSharingAgreementStatus === InformationSharingAgreementStatuses.SIGNED"
     :information-sharing-agreement-id="informationSharingAgreementId"
   />
+  <BaseActionsMenuBtnGroup
+    v-else-if="informationSharingAgreementStatus === InformationSharingAgreementStatuses.EXPIRED"
+    primary-button-text="Expired"
+    :primary-button-props="{
+      disabled: true,
+      prependIcon: 'mdi-calendar-remove',
+      title:
+        'This agreement has expired. Its Traditional Knowledge has been removed from the Vault; the agreement remains on file.',
+    }"
+    :open-menu-button-props="{
+      disabled: true,
+    }"
+  />
   <!--
     TODO: once we have a way to "close" an agreement, add a close actions menu.
     <InformationSharingAgreementClosedActionsMenu

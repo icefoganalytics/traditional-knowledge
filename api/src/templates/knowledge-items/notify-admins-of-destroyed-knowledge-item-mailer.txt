@@ -1,0 +1,5 @@
+Hello {{ firstName }},
+
+The protected content corresponding to ISA {{ title }} has been deleted before the specified expiration date. All YG staff who had access to this TK have been notified of the deletion.
+
+Action required: Please contact the designated YFN/Indigenous government contact to verify this activity and confirm if any additional steps are needed on the part of YG. Then, please advise the YG staff who had access to this TK about the reason for the deletion and how they can request that a new ISA be put in place if access is still required.

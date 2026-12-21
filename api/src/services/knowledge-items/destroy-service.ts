@@ -1,3 +1,4 @@
+import logger from "@/utils/logger"
 import db, {
   KnowledgeItem,
   KnowledgeItemAudit,
@@ -7,7 +8,7 @@ import db, {
   User,
 } from "@/models"
 import BaseService from "@/services/base-service"
-import { KnowledgeItemFiles } from "@/services"
+import { KnowledgeItemFiles, Notifications } from "@/services"
 
 export class DestroyService extends BaseService {
   constructor(
@@ -21,13 +22,44 @@ export class DestroyService extends BaseService {
     const { id: knowledgeItemId, title } = this.knowledgeItem
     const { displayName } = this.currentUser
 
-    return db.transaction(async () => {
+    // Loaded before deletion: removing the agreement links also removes the access grants
+    // that say who must be told. See TK-6.
+    const knowledgeItemWithAccessGrants =
+      await this.loadKnowledgeItemWithAccessGrants(knowledgeItemId)
+
+    await db.transaction(async () => {
       await this.removeChildEntities(knowledgeItemId)
 
       await this.knowledgeItem.destroy()
 
       await this.trackKnowledgeItemDestroyEvent(knowledgeItemId, title, displayName)
     })
+
+    await this.safeAttemptNotify(knowledgeItemWithAccessGrants)
+  }
+
+  private async loadKnowledgeItemWithAccessGrants(knowledgeItemId: number): Promise<KnowledgeItem> {
+    return KnowledgeItem.findByPk(knowledgeItemId, {
+      include: [
+        {
+          association: "accessGrants",
+          through: { attributes: [] },
+          include: ["user", "informationSharingAgreement"],
+        },
+      ],
+      rejectOnEmpty: true,
+    })
+  }
+
+  /** A failed notification must not undo a completed deletion. */
+  private async safeAttemptNotify(knowledgeItem: KnowledgeItem): Promise<void> {
+    try {
+      await Notifications.KnowledgeItems.DestroyedService.perform(knowledgeItem, this.currentUser)
+    } catch (error) {
+      logger.error(`Failed to notify of destroyed knowledge item ${knowledgeItem.id}: ${error}`, {
+        error,
+      })
+    }
   }
 
   private async removeChildEntities(knowledgeItemId: number): Promise<void> {

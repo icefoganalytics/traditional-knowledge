@@ -1,6 +1,7 @@
 import * as Attachments from "./attachments"
 import * as Groups from "./groups"
 import * as InformationSharingAgreements from "./information-sharing-agreements"
+import * as KnowledgeItems from "./knowledge-items"
 import * as Users from "./users"
 
 export {
@@ -8,6 +9,7 @@ export {
   Attachments,
   Groups,
   InformationSharingAgreements,
+  KnowledgeItems,
   Users,
 }
 
@@ -16,5 +18,6 @@ export default {
   Attachments,
   Groups,
   InformationSharingAgreements,
+  KnowledgeItems,
   Users,
 }

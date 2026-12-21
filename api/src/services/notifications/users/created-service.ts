@@ -1,7 +1,7 @@
 import { Op } from "@sequelize/core"
 import { isEmpty } from "lodash"
 
-import { NotifyAdminsOfCreatedUserMailer } from "@/mailers/users"
+import { NotifyAdminsOfCreatedUserMailer, WelcomeMailer } from "@/mailers/users"
 import { Notification, User } from "@/models"
 import { UserRoles } from "@/models/user"
 import { Notifications } from "@/services"
@@ -19,6 +19,22 @@ export class CreatedService extends BaseNotificationService {
   }
 
   async perform(): Promise<Notification[]> {
+    await this.welcomeUser()
+
+    return this.notifyAdmins()
+  }
+
+  /** The new user gets a welcome email only: they have not signed in to see anything in-app. */
+  private async welcomeUser(): Promise<void> {
+    const { usersWithEmailNotificationsEnabled } = this.buildUsersWithNotificationsEnabled([
+      this.user,
+    ])
+    if (isEmpty(usersWithEmailNotificationsEnabled)) return
+
+    await WelcomeMailer.perform(this.user)
+  }
+
+  private async notifyAdmins(): Promise<Notification[]> {
     const recipients = await this.buildRecipients()
     const { usersWithInAppNotificationsEnabled, usersWithEmailNotificationsEnabled } =
       this.buildUsersWithNotificationsEnabled(recipients)

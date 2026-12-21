@@ -1,7 +1,8 @@
-import { isEmpty, isNil } from "lodash"
+import { isEmpty, isNil, isUndefined } from "lodash"
 import { DateTime } from "luxon"
 
 import {
+  NotifyOfExpiryTomorrowMailer,
   NotifyOfUpcomingExpiryMailer,
   type UpcomingExpiryMailerAttributes,
 } from "@/mailers/information-sharing-agreements"
@@ -13,7 +14,8 @@ import BaseNotificationService, {
 
 /**
  * Reminds an agreement's designated contacts — the Yukon First Nation or Indigenous
- * Government contact and the YG contact — that it is about to expire. See TK-74.
+ * Government contact and the YG contact — that it is about to expire: a review reminder
+ * at 60 and 30 days (TK-74), and a final notice the day before (TK-5).
  *
  * Expects externalGroupContact (with externalOrganization) and internalGroupContact to be
  * preloaded. Each reminder is recorded as an in-app notification keyed by `sourceKey`, so
@@ -39,10 +41,16 @@ export class UpcomingExpiryService extends BaseNotificationService {
     const { usersWithInAppNotificationsEnabled, usersWithEmailNotificationsEnabled } =
       this.buildUsersWithNotificationsEnabled(pendingRecipients)
 
-    const { id, title } = this.informationSharingAgreement
+    const { externalGroupContact, internalGroupContact } = this.informationSharingAgreement
+    if (isUndefined(externalGroupContact) || isUndefined(internalGroupContact)) {
+      throw new Error("Expected externalGroupContact and internalGroupContact to be preloaded.")
+    }
+
     const attributes: UpcomingExpiryMailerAttributes = {
-      title: `${this.daysBeforeExpiry}-Day Reminder: #ISA-${id}: ${title} - Upcoming Expiry - Review Required`,
+      title: this.buildTitle(),
       expiresOn: DateTime.fromJSDate(endDate, { zone: "utc" }).toFormat("MMMM d, yyyy"),
+      firstNationName: this.buildFirstNationName(externalGroupContact),
+      departmentName: internalGroupContact?.department ?? "the Government of Yukon",
     }
 
     const notifications = await this.createInAppNotifications(
@@ -51,15 +59,49 @@ export class UpcomingExpiryService extends BaseNotificationService {
     )
 
     if (!isEmpty(usersWithEmailNotificationsEnabled)) {
-      await NotifyOfUpcomingExpiryMailer.perform(
+      await this.sendEmail(usersWithEmailNotificationsEnabled, attributes)
+    }
+
+    return notifications
+  }
+
+  private get isExpiringTomorrow(): boolean {
+    return this.daysBeforeExpiry === 1
+  }
+
+  private buildTitle(): string {
+    const { id, title } = this.informationSharingAgreement
+    if (this.isExpiringTomorrow) {
+      return `Reminder: ${title} Expires Tomorrow`
+    }
+
+    return `${this.daysBeforeExpiry}-Day Reminder: #ISA-${id}: ${title} - Upcoming Expiry - Review Required`
+  }
+
+  private buildFirstNationName(externalGroupContact: User | null): string {
+    const externalOrganization = externalGroupContact?.externalOrganization
+    if (isUndefined(externalOrganization) && !isNil(externalGroupContact)) {
+      throw new Error("Expected externalGroupContact.externalOrganization to be preloaded.")
+    }
+
+    return externalOrganization?.name ?? "the Yukon First Nation or Indigenous Government"
+  }
+
+  private async sendEmail(users: User[], attributes: UpcomingExpiryMailerAttributes) {
+    if (this.isExpiringTomorrow) {
+      return NotifyOfExpiryTomorrowMailer.perform(
         this.informationSharingAgreement,
-        usersWithEmailNotificationsEnabled,
-        this.daysBeforeExpiry,
+        users,
         attributes
       )
     }
 
-    return notifications
+    return NotifyOfUpcomingExpiryMailer.perform(
+      this.informationSharingAgreement,
+      users,
+      this.daysBeforeExpiry,
+      attributes
+    )
   }
 
   private get sourceKey(): string {
@@ -100,7 +142,8 @@ export class UpcomingExpiryService extends BaseNotificationService {
   ): Promise<Notification[]> {
     const { id } = this.informationSharingAgreement
     const title = Notification.sanitizeAttribute("title", attributes.title)
-    const subtitle = `Expires in ${this.daysBeforeExpiry} days, on ${attributes.expiresOn}. Its Traditional Knowledge will then be removed from the Vault.`
+    const expiresIn = this.isExpiringTomorrow ? "tomorrow" : `in ${this.daysBeforeExpiry} days`
+    const subtitle = `Expires ${expiresIn}, on ${attributes.expiresOn}. Its Traditional Knowledge will then be removed from the Vault.`
 
     const notifications: Notification[] = []
     for (const user of users) {

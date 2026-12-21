@@ -1,3 +1,5 @@
-You have been added to the group "{{ groupName }}".
+Hello {{ firstName }},
 
-If you no longer wish to receive these notifications, you can disable them in your profile settings.
+{{ grantedByName }} has granted you access to view protected content in accordance with the terms and conditions of the Information Sharing Agreement (ISA) {{ title }}.
+
+Important: Protected content in the Vault is restricted to those authorized in the corresponding ISA. If you have any questions, please direct them to the designated YG contact listed in the ISA.

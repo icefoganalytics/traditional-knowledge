@@ -1,7 +1,8 @@
+import { Op } from "@sequelize/core"
 import { isEmpty } from "lodash"
 
 import { NotifyAdminsOfAddedUserMailer, NotifyUserOfMembershipMailer } from "@/mailers/groups"
-import { Group, Notification, User } from "@/models"
+import { Group, InformationSharingAgreement, Notification, User } from "@/models"
 import { Notifications } from "@/services"
 import BaseNotificationService, {
   type NotificationDeliveryOptions,
@@ -29,20 +30,60 @@ export class AddedService extends BaseNotificationService {
     return [...memberNotifications, ...adminNotifications]
   }
 
+  /**
+   * Group membership is what grants access to an agreement's protected content, so the
+   * member is told which agreement they can now see. A group with no agreement grants
+   * nothing, so there is nothing to tell them. See TK-6.
+   */
   private async notifyMember(): Promise<Notification[]> {
+    const informationSharingAgreements = await InformationSharingAgreement.findAll({
+      where: {
+        [Op.or]: [{ internalGroupId: this.group.id }, { externalGroupId: this.group.id }],
+      },
+    })
     const { usersWithInAppNotificationsEnabled, usersWithEmailNotificationsEnabled } =
       this.buildUsersWithNotificationsEnabled([this.user])
 
-    const notifications = await this.createInAppNotifications(usersWithInAppNotificationsEnabled, {
-      title: `Group Added: ${this.group.name}`,
-      subtitle: "You have been added to a group.",
-    })
+    const notifications: Notification[] = []
+    for (const informationSharingAgreement of informationSharingAgreements) {
+      for (const user of usersWithInAppNotificationsEnabled) {
+        const notification = await this.createAccessGrantedNotification(
+          informationSharingAgreement,
+          user
+        )
+        notifications.push(notification)
+      }
 
-    if (!isEmpty(usersWithEmailNotificationsEnabled)) {
-      await NotifyUserOfMembershipMailer.perform(this.group, this.user)
+      if (!isEmpty(usersWithEmailNotificationsEnabled)) {
+        await NotifyUserOfMembershipMailer.perform(
+          informationSharingAgreement,
+          this.user,
+          this.currentUser
+        )
+      }
     }
 
     return notifications
+  }
+
+  private async createAccessGrantedNotification(
+    informationSharingAgreement: InformationSharingAgreement,
+    user: User
+  ): Promise<Notification> {
+    const { id, title } = informationSharingAgreement
+
+    return Notifications.CreateService.perform(
+      {
+        title: Notification.sanitizeAttribute("title", `Access Granted: #ISA-${id} - ${title}`),
+        subtitle: `${this.currentUser.displayName} granted you access to view protected content under this agreement.`,
+        href: `/information-sharing-agreements/${id}`,
+        userId: user.id,
+        sourceType: Notification.SourceTypes.INFORMATION_SHARING_AGREEMENT,
+        sourceId: id,
+        sourceKey: "access-granted",
+      },
+      this.currentUser
+    )
   }
 
   private async notifyAdmins(): Promise<Notification[]> {

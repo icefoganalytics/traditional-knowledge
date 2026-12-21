@@ -1,29 +1,26 @@
-import { APPLICATION_NAME } from "@/config"
-
-import { Group, User } from "@/models"
+import { InformationSharingAgreement, User } from "@/models"
 import ApplicationMailer from "@/mailers/application-mailer"
 
 export class NotifyUserOfMembershipMailer extends ApplicationMailer {
   constructor(
-    private group: Group,
-    private user: User
+    private informationSharingAgreement: InformationSharingAgreement,
+    private user: User,
+    private grantedBy: User
   ) {
     super(__filename)
   }
 
   async perform() {
-    if (!this.user.emailNotificationsEnabled) {
-      return
-    }
-
-    const { name: groupName } = this.group
-    const subject = `${APPLICATION_NAME}: You have been added to a group`
+    const to = this.buildTo([this.user])
+    const subject = "NEW: Access granted in the TK Vault"
 
     const data = {
-      groupName,
+      firstName: this.user.firstName,
+      grantedByName: this.grantedBy.displayName,
+      title: this.informationSharingAgreement.title,
     }
 
-    return this.mail({ to: this.user.email, subject }, data)
+    return this.mail({ to, subject }, data)
   }
 }
 

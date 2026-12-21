@@ -13,7 +13,10 @@ import { KnowledgeItemFiles, Notifications } from "@/services"
 export class DestroyService extends BaseService {
   constructor(
     private knowledgeItem: KnowledgeItem,
-    private currentUser: User
+    private currentUser: User,
+    private options: {
+      skipDestroyedNotification?: boolean
+    } = {}
   ) {
     super()
   }
@@ -22,11 +25,21 @@ export class DestroyService extends BaseService {
     const { id: knowledgeItemId, title } = this.knowledgeItem
     const { displayName } = this.currentUser
 
+    if (this.options.skipDestroyedNotification) {
+      return this.destroy(knowledgeItemId, title, displayName)
+    }
+
     // Loaded before deletion: removing the agreement links also removes the access grants
     // that say who must be told. See TK-6.
     const knowledgeItemWithAccessGrants =
       await this.loadKnowledgeItemWithAccessGrants(knowledgeItemId)
 
+    await this.destroy(knowledgeItemId, title, displayName)
+
+    await this.safeAttemptNotify(knowledgeItemWithAccessGrants)
+  }
+
+  private async destroy(knowledgeItemId: number, title: string, displayName: string) {
     await db.transaction(async () => {
       await this.removeChildEntities(knowledgeItemId)
 
@@ -34,8 +47,6 @@ export class DestroyService extends BaseService {
 
       await this.trackKnowledgeItemDestroyEvent(knowledgeItemId, title, displayName)
     })
-
-    await this.safeAttemptNotify(knowledgeItemWithAccessGrants)
   }
 
   private async loadKnowledgeItemWithAccessGrants(knowledgeItemId: number): Promise<KnowledgeItem> {

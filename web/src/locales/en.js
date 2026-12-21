@@ -31,6 +31,7 @@ export default {
     statuses: {
       draft: "Draft",
       signed: "Signed",
+      expired: "Expired",
       closed: "Closed",
     },
   },

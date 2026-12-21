@@ -32,6 +32,7 @@ export enum InformationSharingAgreementConfidentialityType {
 export enum InformationSharingAgreementStatuses {
   DRAFT = "draft",
   SIGNED = "signed",
+  EXPIRED = "expired",
   CLOSED = "closed",
 }
 

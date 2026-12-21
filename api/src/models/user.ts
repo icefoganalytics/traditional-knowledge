@@ -168,7 +168,7 @@ export class User extends BaseModel<InferAttributes<User>, InferCreationAttribut
 
   @Attribute(DataTypes.BOOLEAN)
   @NotNull
-  @Default(false)
+  @Default(true)
   declare emailNotificationsEnabled: CreationOptional<boolean>
 
   @Attribute(DataTypes.INTEGER)

@@ -1,20 +1,17 @@
 import { isEmpty, isNil } from "lodash"
 
 import { NotifyOfDestroyedAttachmentMailer } from "@/mailers/attachments"
-import { InformationSharingAgreement, Notification, User } from "@/models"
+import { Attachment, InformationSharingAgreement, Notification, User } from "@/models"
 import { AttachmentTargetTypes } from "@/models/attachment"
 import { Notifications } from "@/services"
 import BaseNotificationService, {
   type NotificationDeliveryOptions,
 } from "@/services/notifications/base-notification-service"
 
-export type DestroyedAttachmentDetails = {
-  id: number
-  name: string
-  targetId: number
-  targetType: string
-  associationName: string
-}
+export type DestroyedAttachmentDetails = Pick<
+  Attachment,
+  "id" | "name" | "targetId" | "targetType" | "associationName"
+>
 
 export class DestroyedService extends BaseNotificationService {
   constructor(

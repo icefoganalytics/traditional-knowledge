@@ -1,0 +1,7 @@
+Hello {{ firstName }},
+
+This notification is to advise you that TK to which you were granted access in accordance with ISA {{ title }} has been deleted from the Vault.
+
+The YG designated contact has been notified and is seeking further information from the YFN/Indigenous government, and will be in touch in due course. In the interim, it is strongly recommended to pause any work with the TK related to this ISA until you receive further information.
+
+If you do not receive an update in three business days, please contact the YG designated contact to verify if any action is required at this time.

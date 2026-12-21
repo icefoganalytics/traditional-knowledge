@@ -41,6 +41,7 @@ export enum NotificationSourceTypes {
   USER = "user",
   ATTACHMENT = "attachment",
   INFORMATION_SHARING_AGREEMENT = "information_sharing_agreement",
+  KNOWLEDGE_ITEM = "knowledge_item",
 }
 
 export class Notification extends BaseModel<

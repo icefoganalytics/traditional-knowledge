@@ -1,0 +1,11 @@
+Hello,
+
+This is a reminder that the ISA: {{ title }} between {{ firstNationName }} and {{ departmentName }} will expire on {{ expiresOn }}.
+
+In accordance with the ISA, any Traditional Knowledge shared under its authority will be removed from the Vault upon expiry of the ISA.
+
+The ISA document itself will remain on file as part of the parties' records; however, it will become inactive and cease to have any effect after the expiry date.
+
+If you have any questions regarding the expiry or wish to discuss future Information Sharing Agreements, please do not hesitate to contact the designated contact you were working with.
+
+Thank you.

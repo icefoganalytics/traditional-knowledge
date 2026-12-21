@@ -64,7 +64,7 @@ describe("api/src/services/information-sharing-agreements/notify-of-upcoming-exp
         })
       }
 
-      test.each([60, 30])(
+      test.each([60, 30, 1])(
         "when an agreement expires in %i days, notifies both designated contacts and not the creator",
         async (daysFromNow) => {
           // Arrange
@@ -111,6 +111,28 @@ describe("api/src/services/information-sharing-agreements/notify-of-upcoming-exp
         )
         expect(text).toContain(
           "Time sensitive action: If Tr'ondëk Hwëch'in is of the view that this TK should remain in the Vault past the expiry date"
+        )
+      })
+
+      test("when an agreement expires tomorrow, emails both contacts the approved final reminder", async () => {
+        // Arrange
+        const { externalGroupContact, internalGroupContact } = await buildExpiringAgreement(1)
+        const expiresOn = DateTime.utc().startOf("day").plus({ days: 1 }).toFormat("MMMM d, yyyy")
+
+        // Act
+        await NotifyOfUpcomingExpiryService.perform()
+
+        // Assert
+        expect(sendMailSpy).toHaveBeenCalledTimes(1)
+        const [{ to, subject, priority, text }] = sendMailSpy.mock.calls[0]
+        expect(to).toEqual(`${externalGroupContact.email}, ${internalGroupContact.email}`)
+        expect(subject).toEqual("Reminder: Highway Maintenance Expires Tomorrow")
+        expect(priority).toBeUndefined()
+        expect(text).toContain(
+          `This is a reminder that the ISA: Highway Maintenance between Tr'ondëk Hwëch'in and Highways and Public Works will expire on ${expiresOn}.`
+        )
+        expect(text).toContain(
+          "If you have any questions regarding the expiry or wish to discuss future Information Sharing Agreements"
         )
       })
 

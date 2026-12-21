@@ -6,8 +6,8 @@ import { InformationSharingAgreement } from "@/models"
 import BaseService from "@/services/base-service"
 import { Notifications } from "@/services"
 
-/** How many days before expiry each reminder goes out. See TK-74. */
-export const REMINDER_DAYS_BEFORE_EXPIRY = [60, 30]
+/** How many days before expiry each reminder goes out. See TK-74 and TK-5. */
+export const REMINDER_DAYS_BEFORE_EXPIRY = [60, 30, 1]
 
 /**
  * Warns an agreement's designated contacts that it is about to expire, since expiry

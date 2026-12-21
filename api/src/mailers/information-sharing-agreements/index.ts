@@ -1,3 +1,4 @@
+export { NotifyOfExpiryTomorrowMailer } from "./notify-of-expiry-tomorrow-mailer"
 export {
   NotifyOfUpcomingExpiryMailer,
   type UpcomingExpiryMailerAttributes,
